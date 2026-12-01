@@ -54,7 +54,7 @@ td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
   <div class="cols">
     <div>
       <h2>Contents</h2>
-      <p>60 cards: ranks 1 to 10, six of each. Print the seven card sheets (and the backs, if you like), cut along the crop marks, and you're ready.</p>
+      <p>60 cards: ranks 1 to 10, six of each. Print the seven card sheets, cut along the crop marks, and you're ready.</p>
       <h2>Setup</h2>
       <ol>
         <li>Build the deck for your player count (below) and shuffle.</li>
@@ -139,7 +139,7 @@ td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
 <div id="sheets"></div>
 
 <script>
-// seven sheets of nine cards (60 cards: ranks 1–10, six of each), then a sheet of backs
+// seven sheets of nine cards (60 cards: ranks 1–10, six of each)
 const cards = []; for (let r = 1; r <= 10; r++) for (let k = 0; k < 6; k++) cards.push(r);
 const marks = (() => {
   // crop marks at every cut line, outside the 7.5 x 10.5 in grid (inches * 96)
@@ -154,7 +154,6 @@ for (let s = 0; s < 7; s++) {
   const these = cards.slice(s * 9, s * 9 + 9);
   html += `<div class="page sheet"><div class="grid">${these.map((r) => `<img src="/games/down-for-the-count/img/src/tex/face-${r}.jpg" alt="">`).join('')}</div>${marks}<div class="cap">Cards · sheet ${s + 1} of 7 · ${these.length} cards</div></div>`;
 }
-html += `<div class="page sheet"><div class="grid">${Array(9).fill('<img src="/games/down-for-the-count/img/src/tex/back.jpg" alt="">').join('')}</div>${marks}<div class="cap">Optional card backs · print on the reverse of each sheet, flipping on the long edge</div></div>`;
 document.getElementById('sheets').innerHTML = html;
 Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => i.onload = i.onerror = r))).then(() => document.fonts.ready).then(() => window.__done = true);
 </script>
