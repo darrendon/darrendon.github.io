@@ -937,6 +937,6 @@
     return opts[best].map((c) => c.id);
   }
 
-  const api = { RULES, COLORS, TYPE, HEX, POWERS, BOT_NAMES, BANDS, Game, fits, cardName, isWeak, weakName };
+  const api = { RULES, COLORS, TYPE, HEX, POWERS, BOT_NAMES, BANDS, KEYBASE, Game, fits, cardName, isWeak, weakName, weakOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sentai = api;
 })(typeof window !== 'undefined' ? window : globalThis);

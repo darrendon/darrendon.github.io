@@ -49,6 +49,7 @@
 /* Boss card backs */
 .mcard.mbk .mf{background:repeating-linear-gradient(135deg,var(--a) 0 .7em,color-mix(in srgb,var(--a) 88%,#000) .7em 1.4em);align-items:center;justify-content:center;gap:.3em}
 .mcard.mbk .mf::before{display:none}
+.mcard.mbk.bk-kagami .mf{background:linear-gradient(45deg,transparent 46%,color-mix(in srgb,var(--a) 84%,#000) 46% 54%,transparent 54%) 0 0/1.1em 1.1em,linear-gradient(-45deg,transparent 46%,color-mix(in srgb,var(--a) 84%,#000) 46% 54%,transparent 54%) 0 0/1.1em 1.1em,var(--a)}
 .mcard.mbk.bk-vael .mf{background:radial-gradient(circle at 50% 0,transparent .55em,color-mix(in srgb,var(--a) 86%,#000) .58em .66em,transparent .69em) 0 0/1.3em .9em,var(--a)}
 .mcard.mbk .ring{width:60%}.mcard.mbk .ring svg{width:100%;display:block;filter:drop-shadow(0 .12em 0 rgba(0,0,0,.25))}
 .mcard.mbk .bb{font:700 .62em/1 Jost,sans-serif;letter-spacing:.3em;text-transform:uppercase;padding-left:.3em;margin-top:.2em;opacity:.92}
