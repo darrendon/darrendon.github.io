@@ -72,7 +72,7 @@ html,body{margin:0;background:#8E9499}
       <p>Turns go left, starting with the lead. On your turn, <b>add 1 or 2 cards</b> that fit the combo, or <b>pass</b>. When you pass, the squad gains 1 Energy (it holds 4 at most). You may never add your last card.</p>
       <h2>Energy</h2>
       <p>On your turn, the squad’s Energy is yours to spend, 1 for each:</p>
-      <p><b>Tweak:</b> one card you add counts as one rank higher or lower (never below 1 or above 12).<br><b>Hand-off:</b> before you add or pass, give one card face down to another Hero. Once a turn.</p>
+      <p><b>Sync:</b> one card you add counts as one rank higher or lower (never below 1 or above 12).<br><b>Assist:</b> before you add or pass, give one card face down to another Hero. Once a turn.</p>
     </div>
     <div>
       <h2>Combos</h2>
@@ -105,7 +105,7 @@ html,body{margin:0;background:#8E9499}
       <h2>Hero powers (optional)</h2>
       <p>For an easier game, deal each Hero one power card face up. These are being reworked, so expect them to change.</p>
       <h2>Clarifications</h2>
-      <p>Shown cards are public: anyone can plan around them, and you can still Hand-off or play them. A Tweaked card keeps its color. You can Tweak and Hand-off on the same turn if the squad has the Energy.</p>
+      <p>Shown cards are public: anyone can plan around them, and you can still Assist or play them. A Synced card keeps its color. You can Sync and Assist on the same turn if the squad has the Energy.</p>
     </div>
   </div>
 </section>
@@ -134,13 +134,13 @@ html,body{margin:0;background:#8E9499}
     row('add', 'Add 1 or 2 cards', 'that fit. Never your last.') +
     row('pass', 'Or pass', 'The squad gains 1 Energy.') +
     '<div class="rh">' + ic(bolt()) + 'Spend 1 Energy</div>' +
-    row('tweak', 'Tweak', 'A card counts 1 up or down.') +
-    row('give', 'Hand-off', 'Give a card. Once a turn.') +
+    row('tweak', 'Sync', 'A card counts 1 up or down.') +
+    row('give', 'Assist', 'Give a card. Once a turn.') +
     '<div class="rh">Weak spot</div>' +
     row('weak', 'Finish on it', '<em>Everyone</em> shows a card.') +
     row('out', 'Out of cards?', 'Everyone loses.') + '</div>';
   for (let i = 0; i < 5; i++) cards.push({ f: ref, g: 'extra' });
-  cards.push({ f: '<div class="rc"><h3>ENERGY</h3><p class="en-t">Start with 1. Each pass: +1, up to 4. On your turn, spend 1 for a Tweak or a Hand-off.</p><div class="en"><i>1</i><i>2</i><i>3</i><i>4</i></div></div>', g: 'extra' });
+  cards.push({ f: '<div class="rc"><h3>ENERGY</h3><p class="en-t">Start with 1. Each pass: +1, up to 4. On your turn, spend 1 for a Sync or an Assist.</p><div class="en"><i>1</i><i>2</i><i>3</i><i>4</i></div></div>', g: 'extra' });
   for (let c = 0; c < 5; c++) cards.push({ f: A.powerCardHTML(c), g: 'extra' });
   // Boss cards: Kagami and Vael, 12 each, with their weak spots and the needs for 2 / 3 / 4 / 5 Heroes
   const mirror = { name: 'Mirror', text: 'The finishing card’s color is locked for the next monster.' };

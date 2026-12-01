@@ -184,7 +184,7 @@
 <script src="/assets/js/tabletop.js?v=bbd86e78"></script>
 <script src="/assets/js/dev-table.js?v=7761d226"></script>
 <script src="art.js?v=80ff36c8"></script>
-<script src="engine.js?v=9078a3a5"></script>
+<script src="engine.js?v=fc10cbe7"></script>
 <script>
 (function () {
   'use strict';
@@ -193,7 +193,7 @@
   const TUT = new URLSearchParams(location.search).has('tutorial');   // a coached first two monsters
   let tutDone = false;
   let sel = [], selHead = {}, key = '', wildOn = false, wildId = null, beaconOn = false;
-  let tweakD = 0, tweakId = null, showOn = false, giveOn = false, giveId = null;   // Energy: a Tweak (one card a rank up or down), showing a card as you pass, a Hand-off   // sel: cards you've put on the table but not locked in; selHead: card id → head it's on
+  let tweakD = 0, tweakId = null, showOn = false, giveOn = false, giveId = null;   // Energy: a Sync (one card a rank up or down), showing a card as you pass, an Assist   // sel: cards you've put on the table but not locked in; selHead: card id → head it's on
 
   const tilt = (id) => ((id * 37) % 7) - 3;                       // played cards sit a little crooked, the way hands put them down
   const card = (c, attrs) => '<span class="cw" data-k="k' + c.id + '"' + (attrs || '') + '>' + (c.wild ? '<span class="wild">' + A.cardHTML(c.real) + '</span>' : c.tweaked ? '<span class="twk" data-t="' + (c.tweaked > 0 ? '+1' : '−1') + '">' + A.cardHTML(c.real) + '</span>' : A.cardHTML(c)) + '</span>';
@@ -382,7 +382,7 @@
     const staged = iDiscard ? sel.map(handCard).filter(Boolean) : [];
     const right = '<div class="side r"><div class="pile" data-zone="trash"><div data-anchor="trash" class="trashspot">' + (staged.length ? staged.map((c, i) => '<span class="cw pend" data-k="k' + c.id + '" data-id="' + c.id + '" style="rotate:' + tilt(c.id) + 'deg;margin-top:' + (i ? '-64px' : '0') + '">' + A.cardHTML(c) + '</span>').join('')
       : top ? card(top.c, ' data-from="seat' + top.seat + '"') : '<div class="spot"></div>') + '</div><span class="lbl">Discards · ' + v.trashN + '</span></div>' +
-      '<div class="pile"><div class="energy" title="Energy: spend 1 on your turn for a Tweak or a Hand-off">' + Array.from({ length: v.energyMax }, (_, i) => '<i class="' + (i < v.energy ? 'on' : '') + '"></i>').join('') + '</div><span class="lbl">Energy · ' + v.energy + '</span></div>' +
+      '<div class="pile"><div class="energy" title="Energy: spend 1 on your turn for a Sync or an Assist">' + Array.from({ length: v.energyMax }, (_, i) => '<i class="' + (i < v.energy ? 'on' : '') + '"></i>').join('') + '</div><span class="lbl">Energy · ' + v.energy + '</span></div>' +
       '<div class="pile"><div class="spot" data-anchor="beaten">' + (lastBeat != null ? '<b style="font:900 22px/1 Archivo;color:var(--gold)">' + v.done + '</b>' : '') + '</div><span class="lbl">' + (vael ? 'Cut ' + v.done + ' · struck ' + v.misses : 'Beaten ' + v.done + (v.misses ? ' · missed ' + v.misses + '×' : '')) + '</span></div></div>';
 
     // the middle: the fight, or the Hydra's heads
@@ -436,8 +436,8 @@
     let main = '';
     if (myTurn) {
       const prompt = beaconOn ? 'Beacon: tap the card you want everyone to see.' : showOn ? 'Pass and show: tap the card you want everyone to see.'
-        : giveOn ? (giveId == null ? 'Hand-off: tap the card you want to give away.' : 'Hand-off: who gets ' + esc(S.cardName(handCard(giveId))) + '?')
-        : tweakD && tweakId == null ? 'Tweak: the next card you put down counts as one rank ' + (tweakD > 0 ? 'higher' : 'lower') + '.' : vael ? 'Your turn. Put 1 or 2 cards on the heads (tap a card, then a head) and press Lock in, or pass.'
+        : giveOn ? (giveId == null ? 'Assist: tap the card you want to give away.' : 'Assist: who gets ' + esc(S.cardName(handCard(giveId))) + '?')
+        : tweakD && tweakId == null ? 'Sync: the next card you put down counts as one rank ' + (tweakD > 0 ? 'higher' : 'lower') + '.' : vael ? 'Your turn. Put 1 or 2 cards on the heads (tap a card, then a head) and press Lock in, or pass.'
         : 'Your turn. Tap cards onto the combo, then press Lock in. Or pass.';
       main = '<p class="prompt">' + prompt + '</p>' + hand +
         '<div class="acts">' + (beaconOn ? '<button class="dt-btn" data-do="beacon-off">Cancel</button>'
@@ -445,7 +445,7 @@
           : giveOn ? (giveId != null ? order.map((i) => '<button class="dt-btn go" data-do="give" data-to="' + i + '">Give to ' + esc(P[i].name) + '</button>').join('') : '') + '<button class="dt-btn" data-do="mode-off">Cancel</button>'
           : '<button class="dt-btn go" data-do="add"' + (sel.length ? '' : ' disabled') + '>Lock in' + (sel.length ? ' ' + sel.length : '') + '</button>' +
             '<button class="dt-btn" data-do="pass">Pass' + (v.energy < v.energyMax ? ': +1 Energy' : '') + '</button>' +
-            (v.energy > 0 ? '<span class="esp"><i>Spend 1 Energy</i><button class="dt-btn' + (tweakD < 0 ? ' on' : '') + '" data-do="tweak-">Tweak −1</button><button class="dt-btn' + (tweakD > 0 ? ' on' : '') + '" data-do="tweak+">Tweak +1</button>' + (v.canHandoff ? '<button class="dt-btn" data-do="give-on">Hand-off</button>' : '') + '</span>' : '') +
+            (v.energy > 0 ? '<span class="esp"><i>Spend 1 Energy</i><button class="dt-btn' + (tweakD < 0 ? ' on' : '') + '" data-do="tweak-">Sync −1</button><button class="dt-btn' + (tweakD > 0 ? ' on' : '') + '" data-do="tweak+">Sync +1</button>' + (v.canHandoff ? '<button class="dt-btn" data-do="give-on">Assist</button>' : '') + '</span>' : '') +
             (v.canWild ? '<button class="dt-btn' + (wildOn ? ' on' : '') + '" data-do="wild">Overcharge' + (wildOn ? ': on' : '') + '</button>' : '') +
             (v.canBeacon ? '<button class="dt-btn" data-do="beacon">Beacon: show a card</button>' : '')) + '</div>';
     } else if (iShow) {
@@ -578,7 +578,7 @@
     rules:
       '<p><b>No table talk.</b> Everything the squad learns comes from the cards. Nobody draws, and if any Hero’s hand runs out, the Boss wins. One more color than there are Heroes (all five with 4 or 5), each ranked 1–12, and 15 / 14 / 13 / 11 cards each with 2 / 3 / 4 / 5 Heroes.</p>' +
       '<p><b>Passing.</b> When you pass, the squad gains 1 Energy (it holds up to 4).</p>' +
-      '<p><b>Energy.</b> On your turn, spend 1 Energy for a Tweak (one card you add counts as one rank higher or lower) or a Hand-off (give one card, face down, to another Hero).</p>' +
+      '<p><b>Energy.</b> On your turn, spend 1 Energy for a Sync (one card you add counts as one rank higher or lower) or an Assist (give one card, face down, to another Hero).</p>' +
       '<p><b>Weak spots.</b> Every monster has one: a color, or a band of ranks. If the last card added to a finished combo hits it, every Hero shows one card from their hand to the squad.</p>' +
       '<p><b>Shogun Kagami.</b> Fought like Gorvax, one monster at a time, with all 4 monsters of each season. The color of the card that finishes a monster is locked: nobody can play that color against the next monster.</p>' +
       '<p><b>Emperor Gorvax.</b> Each season’s monsters line up face up; fight them in order. Starting with the lead, everyone adds to one combo. Beat it and those cards are spent. Miss it and the cards go back to whoever added them, every Hero discards 1 face up, and you fight it again with the lead passed on. Beat every monster in the Finale to win.</p>' +

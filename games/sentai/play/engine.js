@@ -349,7 +349,7 @@
     /* Energy: pass one card face down to another Hero. Once a turn, before you add or pass. */
     handoff(seat, id, to) {
       if (this.energy < 1) return { ok: false, error: 'The squad has no Energy.' };
-      if (this.turnUsed.handoff) return { ok: false, error: 'One Hand-off a turn.' };
+      if (this.turnUsed.handoff) return { ok: false, error: 'One Assist a turn.' };
       if (to === seat || !this.players[to]) return { ok: false, error: 'Pick another Hero.' };
       const hand = this.hands[seat], c = hand.find((x) => x.id === id);
       if (!c) return { ok: false, error: 'You don’t have that card.' };
@@ -358,7 +358,7 @@
       this.hands[seat] = hand.filter((x) => x !== c); this.forget(seat, [id]);
       this.hands[to] = this.hands[to].concat(c).sort(byCard);
       this.lastHandoff = { from: seat, to, id };
-      this.say(this.players[seat].name + ' spends 1 Energy to hand a card to ' + this.players[to].name + '.');
+      this.say(this.players[seat].name + ' spends 1 Energy to Assist ' + this.players[to].name + ' with a card.');
       return { ok: true };
     }
     beacon(seat, id) {
@@ -384,7 +384,7 @@
       if (new Set(ids).size !== ids.length) return { ok: false, error: 'Pick different cards.' };
       if (ids.length >= hand.length) return { ok: false, error: 'You have to keep at least one card.' };
       const tweak = a.tweak && a.tweak.id != null ? { id: a.tweak.id | 0, d: a.tweak.d > 0 ? 1 : -1 } : null;
-      if (tweak && (!ids.includes(tweak.id) || this.energy < 1)) return { ok: false, error: 'The squad has no Energy for a Tweak.' };
+      if (tweak && (!ids.includes(tweak.id) || this.energy < 1)) return { ok: false, error: 'The squad has no Energy for a Sync.' };
       const wild = a.wild == null ? null : a.wild | 0;
       if (wild != null && (!ids.includes(wild) || !this.canWild(seat))) return { ok: false, error: 'You can’t use Overcharge now.' };
       const plan = [];
@@ -407,7 +407,7 @@
             addC(st, w); placed.push(w);
           } else if (tweak && id === tweak.id) {
             const r = c.r + tweak.d;
-            if (r < 1 || r > RULES.ranks) return { ok: false, error: 'A Tweak can’t go past 1 or ' + RULES.ranks + '.' };
+            if (r < 1 || r > RULES.ranks) return { ok: false, error: 'A Sync can’t go past 1 or ' + RULES.ranks + '.' };
             const w = { id: c.id, c: c.c, r, tweaked: tweak.d, real: c };
             if (!fitsC(st, w)) return { ok: false, error: cardName(c) + ' as a ' + r + ' doesn’t fit that combo.' };
             addC(st, w); placed.push(w);
@@ -418,7 +418,7 @@
         }
         plan.push({ p, tgt, st, placed });
       }
-      if (tweak) { this.energy--; this.stat.tweak++; this.say(this.players[seat].name + ' spends 1 Energy on a Tweak.'); }
+      if (tweak) { this.energy--; this.stat.tweak++; this.say(this.players[seat].name + ' spends 1 Energy on a Sync.'); }
       if (wild != null) { this.used.overcharge = true; this.say(this.players[seat].name + ' uses Overcharge.'); }
       for (const { tgt, st, placed } of plan) {
         tgt.st = st; tgt.cards = tgt.cards.concat(placed);
@@ -700,7 +700,7 @@
       return null;
     }
     botBeacon(s, from) { const h = this.hands[s]; let b = (from || h)[0], bu = -1; for (const c of from || h) { const u = useful(c, h); if (u > bu) { bu = u; b = c; } } return b; }
-    /* Hand-off: when a teammate is nearly out of cards and this Hero has plenty, pass over the least useful card. */
+    /* Assist: when a teammate is nearly out of cards and this Hero has plenty, pass over the least useful card. */
     botHandoff(s) {
       if (this.energy < 1 || this.turnUsed.handoff) return;
       const mine = this.hands[s].length; let low = -1, n = 1e9;
