@@ -30,6 +30,7 @@ table{border-collapse:collapse;width:100%;margin:.04in 0 .1in;font-size:9.2pt}
 th{font:800 8.4pt/1.2 Archivo;letter-spacing:.06em;text-transform:uppercase;text-align:left;border-bottom:2px solid #1C1530;padding:3px 4px}
 td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
 .box{border:2px solid #1C1530;border-radius:6px;background:#FFF0BF;padding:.08in .12in;margin:.06in 0 .1in;box-shadow:2px 2px 0 #1C1530}
+.box .exlbl{display:block;font:900 italic 9pt/1 Archivo;letter-spacing:.08em;text-transform:uppercase;color:#CC162C;margin:0 0 .05in}
 .ex{display:flex;gap:.05in;align-items:center;margin:.02in 0 .04in}
 .ex img{width:.4in;border-radius:3px}
 .ladder .g{display:flex}.ladder .g img+img{margin-left:-.26in}.ladder b{font:900 15pt/1 Archivo;margin:0 .04in}
@@ -60,8 +61,8 @@ td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
         <li>Deal each player a <b>hand</b>, plus three face-down cards in a row in front of them: your <b>stamina</b>. Don't look at your stamina cards.</li>
         <li>With 2 players, set the last 12 cards aside unseen for the round. Otherwise the whole deck is dealt.</li>
       </ol>
-      <table><thead><tr><th>Players</th><th>Deck</th><th>Hand</th><th>Stamina</th></tr></thead>
-        <tbody><tr><td>2</td><td>1–8 (remove 9s, 10s)</td><td>15</td><td>3</td></tr><tr><td>3</td><td>1–9 (remove 10s)</td><td>15</td><td>3</td></tr><tr><td>4</td><td>1–10</td><td>12</td><td>3</td></tr><tr><td>5</td><td>1–10</td><td>9</td><td>3</td></tr></tbody></table>
+      <table><thead><tr><th>Players</th><th>Deck</th><th>Hand</th></tr></thead>
+        <tbody><tr><td>2</td><td>1–8 (remove 9s, 10s)</td><td>15</td></tr><tr><td>3</td><td>1–9 (remove 10s)</td><td>15</td></tr><tr><td>4</td><td>1–10</td><td>12</td></tr><tr><td>5</td><td>1–10</td><td>9</td></tr></tbody></table>
       <p>Pick who opens the first round; after that, the previous round's winner opens. Arrange your hand however you like, whenever you like.</p>
       <h2>Moves</h2>
       <p>You play cards in groups of <b>1 to 4</b> called <b>moves</b>:</p>
@@ -77,7 +78,7 @@ td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
         <li><b>Same number of cards: a set beats a run.</b> A pair beats a 2-run; three 6s beat 4-5-6.</li>
         <li><b>Same number and type: higher wins.</b> Runs compare by their top card.</li>
       </ol>
-      <div class="box"><b>5-5</b> is on the table: beat it with a higher pair, or any move of 3 or 4 cards. <b>5-6-7</b> is on the table: beat it with any three of a kind, a 3-run topping out on 8, 9 or 10, or any 4-card move.</div>
+      <div class="box"><span class="exlbl">Example</span><b>5-5</b> is on the table: beat it with a higher pair, or any move of 3 or 4 cards. <b>5-6-7</b> is on the table: beat it with any three of a kind, a 3-run topping out on 8, 9 or 10, or any 4-card move.</div>
       <h2>Your turn</h2>
       <p><b>If the table is empty</b>, you <b>open</b>: play any move. You can't skip this.</p>
       <p><b>Otherwise</b>, do one of three things:</p>
@@ -102,7 +103,7 @@ td{border-bottom:.6px solid rgba(28,21,48,.25);padding:2px 4px}
       <p>A reversal takes one card off the move on the table, and whatever's left must still be a legal move:</p>
       <ul>
         <li>From a <b>set</b>, take any one card. Four of a kind becomes three, a pair becomes a single.</li>
-        <li>From a <b>run</b>, take either <b>end</b> card. A 4-run becomes a 3-run, a 2-run a single.</li>
+        <li>From a <b>run</b>, take either <b>end</b> card, leaving a legal move. A 4-run becomes a 3-run, a 2-run a single.</li>
         <li>Reversing a <b>single</b> clears the table. The next player opens.</li>
       </ul>
       <h2>When your move comes back</h2>
