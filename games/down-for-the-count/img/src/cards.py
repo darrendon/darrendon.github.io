@@ -29,6 +29,8 @@ def spotlight(w, h, base, cx, cy, r, lift=0.32):
     img.paste(Image.new('RGBA', (w, h), (*L.tint(base, lift), 255)), (0, 0), m)
     return img
 
+INDEX_SIZE, INDEX_X, INDEX_Y = 82, 26, 18
+
 def face(n):
     base = L.tint(RANK[n], 0.42)
     bg = spotlight(W, H, base, W / 2, 470, 360, 0.4)
@@ -44,13 +46,16 @@ def face(n):
     bg.alpha_composite(art, ((W - AW) // 2, top))
     name = moves.NAMES[n]
     t = L.text_layer(84, name, L.BLACK_I, L.WHITE, L.INK, 9, extrude=L.shade(RANK[n], 0.55), extrude_n=6, shadow=False)
-    if t.width > 520: t = t.resize((520, int(t.height * 520 / t.width)), Image.LANCZOS)
-    L.paste_center(bg, t, W / 2, gy + 26 + (H - gy - 26) / 2 - 6)
-    num = L.text_layer(150 if n < 10 else 124, str(n), L.BLACK, L.WHITE, L.INK, 12, extrude=L.shade(RANK[n], 0.45), extrude_n=8, shadow=False)
-    bg.alpha_composite(num, (20, 6))
-    small = L.text_layer(150 if n < 10 else 124, str(n), L.BLACK, L.WHITE, L.INK, 12, extrude=L.shade(RANK[n], 0.45), extrude_n=8, shadow=False)
-    small = small.resize((small.width * 4 // 10, small.height * 4 // 10), Image.LANCZOS).rotate(180)
-    bg.alpha_composite(small, (W - small.width - 22, H - small.height - 18))
+    NAME_W = 400                                       # keeps the name clear of the bottom corner index
+    if t.width > NAME_W: t = t.resize((NAME_W, int(t.height * NAME_W / t.width)), Image.LANCZOS)
+    L.paste_center(bg, t, W / 2, gy + 26 + (H - gy - 26) / 2 - 22)
+    # corner indices: the same mark in both corners, the bottom one turned 180 degrees like a playing card;
+    # 6 and 9 carry a dot so they can't be mistaken for each other upside down
+    label = str(n) + ('.' if n in (6, 9) else '')
+    idx = L.text_layer(INDEX_SIZE, label, L.BLACK, L.WHITE, L.INK, 10, extrude=L.shade(RANK[n], 0.45), extrude_n=6, shadow=False)
+    bg.alpha_composite(idx, (INDEX_X, INDEX_Y))
+    flip = idx.rotate(180)
+    bg.alpha_composite(flip, (W - flip.width - INDEX_X, H - flip.height - INDEX_Y))
     return L.framed(bg)
 
 if __name__ == '__main__':
