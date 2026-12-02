@@ -1,28 +1,82 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/fonts.css"><style>
 html,body{margin:0;background:#000}
-/* reference card, 2.5 x 3.5 in at 200 dpi */
+/* reference card, 2.5 x 3.5 in at 200 dpi: a few pictures, a few big words, room to breathe */
 #c{width:500px;height:700px;position:relative;overflow:hidden;background:#f3ead3;color:#24180e;font-family:Spectral,serif}
 #c::before{content:"";position:absolute;inset:16px;border:3px solid #24180e}
 #c::after{content:"";position:absolute;inset:23px;border:1px solid rgba(36,24,14,.5)}
-.in{position:absolute;inset:36px 40px;display:flex;flex-direction:column;gap:10px}
-h1{margin:0;font-family:Rye;font-weight:400;font-size:46px;text-align:center;letter-spacing:2px;line-height:1}
-.sub{font-family:"IM Fell English SC";font-size:19px;letter-spacing:3px;text-align:center;color:#8a3a26;margin-top:-6px}
-h2{margin:0;font-family:"IM Fell English SC";font-weight:400;font-size:22px;letter-spacing:2px;border-bottom:1.5px solid #24180e;padding-bottom:2px}
-p{margin:0;font-size:16.5px;line-height:1.3}
-b{font-weight:700}
-table{border-collapse:collapse;width:100%;font-size:17px;text-align:center}
-th{font-family:"IM Fell English SC";font-weight:400;font-size:17px;letter-spacing:1px;padding:2px 0;border-bottom:1.5px solid #24180e}
-td{padding:3px 0;border-bottom:1px solid rgba(36,24,14,.25)}
-td.n{font-family:Rye;font-size:22px}
-.foot{margin-top:auto;font-family:"IM Fell English";font-style:italic;font-size:15.5px;text-align:center;color:#4a3826}
-</style></head><body><div id="c"><div class="in">
-<h1>Field Guide</h1><div class="sub">On your turn, do one</div>
-<div><h2>Excavate</h2><p>Play 1 to 4 <b>adjacent</b> cards from your hand to a site beside you: a <b>run</b> (3-4-5) or a <b>set</b> (all one number). To take a claimed site, beat its find: more cards, then <b>suited run</b> (one species) over set over run, then higher total. Beat a rival's find and <b>keep its cards</b> face down.</p></div>
-<div><h2>Poach</h2><p>Take an <b>end</b> card from a find beside you into your hand, then offer any card to the rival across that site. Kept, or out for the season.</p></div>
-<table><tr><th colspan="2">When a season ends, score</th></tr>
-<tr><td class="n">+1</td><td>each card you captured</td></tr>
-<tr><td class="n">+1</td><td>each site you hold</td></tr>
-<tr><td class="n">−1</td><td>each card left in your hand</td></tr></table>
-<div><h2>Winning</h2><p>Play one season per digger. Most prestige wins. Tie: the strongest find held at a dig site; then share the win.</p></div>
-<div class="foot">A season ends the moment any hand is empty.<br>Never rearrange your hand.</div>
-</div></div><script>document.fonts.ready.then(()=>window.__done=true)</script></body></html>
+.in{position:absolute;inset:38px 40px 36px;display:flex;flex-direction:column;justify-content:space-between}
+h1{margin:0;font-family:Rye;font-weight:400;font-size:38px;letter-spacing:2px;line-height:1;text-align:center}
+.act{display:flex;flex-direction:column;gap:9px}
+.hd{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid #24180e;padding-bottom:3px}
+.hd b{font-family:Rye;font-weight:400;font-size:28px;letter-spacing:1px;line-height:1}
+.hd em{font-style:normal;font-size:20px;color:#4a3826;margin-left:auto}
+.kinds{display:flex;justify-content:center;align-items:flex-end;gap:12px}
+.kinds figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.kinds figcaption{font-family:"IM Fell English SC";font-size:20px;line-height:1}
+.gt{font-family:Rye;font-size:24px;color:#8a3a26;align-self:center;margin-top:-20px}
+.cards{display:flex;gap:3px}
+.k{width:30px;height:42px;border-radius:4px;border:2px solid #24180e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-sizing:border-box}
+.k i{font-style:normal;font-family:Rye;font-size:20px;line-height:1;color:#fbf3e2;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.k svg{width:13px;height:13px}
+.k.bk{background:#a8452d;background-image:linear-gradient(transparent 40%,#d9a066 40%,#d9a066 52%,transparent 52%)}
+.k.sm{width:22px;height:31px;border-radius:3px}
+ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+li{font-size:21px;line-height:1.15;padding-left:22px;position:relative}
+li::before{content:"";position:absolute;left:4px;top:.48em;width:9px;height:9px;background:#8a3a26;transform:rotate(45deg)}
+li b{font-weight:700}
+.or{display:flex;align-items:center;gap:10px}.or::before,.or::after{content:"";flex:1;border-top:1.5px solid rgba(36,24,14,.4)}
+.or span{font-family:"IM Fell English";font-style:italic;font-size:21px;line-height:1;color:#8a3a26}
+.score h2{margin:0 0 7px;font-family:"IM Fell English SC";font-weight:400;font-size:22px;letter-spacing:1px;text-align:center;line-height:1}
+.tiles{display:flex;gap:8px}
+.tile{flex:1;border:2px solid #24180e;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px 7px;background:#fbf5e6}
+.tile .ic{height:32px;display:flex;align-items:center}
+.tile .n{font-family:Rye;font-size:32px;line-height:1}
+.tile .n.neg{color:#8a3a26}
+.tile small{font-family:"IM Fell English SC";font-size:19px;line-height:1;text-align:center}
+.plank{width:64px;height:24px;border-radius:3px;border:2px solid #24180e;background:repeating-linear-gradient(0deg,#c99a5e 0 4px,#b8894f 4px 6px);box-sizing:border-box}
+.fan{position:relative;width:56px;height:32px}
+.fan .k{position:absolute;bottom:0;width:20px;height:28px;background:#f3ead3}
+.foot{font-family:"IM Fell English";font-style:italic;font-size:18px;line-height:1.25;text-align:center;color:#4a3826}
+</style></head><body><div id="c"><div class="in" id="in"></div></div>
+<script src="/games/diggers/img/src/fossil-art.js"></script>
+<script>
+// a mini card: species s (0..4), value v; BK = a face-down card
+const K = (s, v) => `<div class="k" style="background:${SPECIES[s].base}"><svg viewBox="0 0 24 24"><path d="${SPECIES[s].sym}" fill="#fbf3e2"/></svg><i>${v}</i></div>`;
+const BK = sm => `<div class="k bk${sm ? ' sm' : ''}"></div>`;
+document.getElementById('in').innerHTML = `
+<h1>Field Guide</h1>
+
+<div class="act">
+  <div class="hd"><b>Excavate</b><em>1–4 cards side by side</em></div>
+  <div class="kinds">
+    <figure><div class="cards">${K(2, 2)}${K(2, 3)}${K(2, 4)}</div><figcaption>Suited run</figcaption></figure><span class="gt">›</span>
+    <figure><div class="cards">${K(4, 7)}${K(0, 7)}${K(1, 7)}</div><figcaption>Set</figcaption></figure><span class="gt">›</span>
+    <figure><div class="cards">${K(0, 3)}${K(3, 4)}${K(1, 5)}</div><figcaption>Run</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>More cards</b> win, then kind, then total</li>
+    <li>Beat any find: <b>keep its cards</b></li>
+  </ul>
+</div>
+
+<div class="or"><span>or</span></div>
+
+<div class="act">
+  <div class="hd"><b>Poach</b><em>any find beside you</em></div>
+  <ul>
+    <li>Take an <b>end</b> card into your hand</li>
+    <li>Give a card across: <b>keep</b> or <b>discard</b></li>
+  </ul>
+</div>
+
+<div class="score"><h2>Season end</h2>
+  <div class="tiles">
+    <div class="tile"><div class="ic"><div class="cards">${BK(1)}${BK(1)}</div></div><div class="n">+1</div><small>each card<br>captured</small></div>
+    <div class="tile"><div class="ic"><div class="plank"></div></div><div class="n">+1</div><small>each site<br>you hold</small></div>
+    <div class="tile"><div class="ic"><div class="fan"><div class="k" style="left:2px;transform:rotate(-14deg)"></div><div class="k" style="left:18px"></div><div class="k" style="left:34px;transform:rotate(14deg)"></div></div></div><div class="n neg">−1</div><small>each card<br>in hand</small></div>
+  </div>
+</div>
+
+<div class="foot">A season ends when any hand is empty.<br>Never rearrange your hand.</div>`;
+document.fonts.ready.then(() => window.__done = true);
+</script></body></html>

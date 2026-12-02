@@ -63,7 +63,7 @@ td.n{font-family:Rye}
   <p class="tag">Rival excavations, season by season</p>
   <div class="cols">
     <div>
-      <p>Diggers is a shedding lane battler. You are rival paleontologists working the same badlands. Between every pair of neighboring camps lies a <b>dig site</b>, a lane the two of you fight over, and it belongs to whoever brought up the finest find there last. Beat a rival's find to keep its cards, hold sites, and empty your hand: after one field season per digger, the most <b>prestige</b> wins.</p>
+      <p>Diggers is a shedding lane battler. You are rival paleontologists working the same badlands. Between every pair of neighboring camps lies a <b>dig site</b>, a lane the two of you fight over, and it belongs to whoever brought up the finest find there last. Beat finds to keep their cards, hold sites, and empty your hand: after one field season per digger, the most <b>prestige</b> wins.</p>
       <h2>Components</h2>
       <ul>
         <li><b>45 fossil cards:</b> five species (four dinosaurs and a pterosaur), each numbered 1 to 9. A species' nine cards lay out in three rows of three as one fossil slab.</li>
@@ -79,8 +79,8 @@ td.n{font-family:Rye}
         <tr><td class="n">4</td><td>all 5</td><td>10</td><td>4</td><td>1 between each pair of neighbors</td></tr></table>
       <p>Return any unused species to the box, lay out the site cards plain side up, shuffle, and deal each digger a hand. The leftover cards stay face down, out of the season.</p>
       <div class="sites"><div><b>Two diggers</b><svg viewBox="0 0 120 70"><circle cx="60" cy="10" r="6"/><circle cx="60" cy="60" r="6"/><rect x="18" y="33" width="22" height="4"/><rect x="49" y="33" width="22" height="4"/><rect x="80" y="33" width="22" height="4"/></svg></div>
-        <div><b>Three diggers</b><svg viewBox="0 0 120 70"><circle cx="60" cy="8" r="6"/><circle cx="20" cy="60" r="6"/><circle cx="100" cy="60" r="6"/><rect x="29" y="31" width="22" height="4" transform="rotate(-52 40 33)"/><rect x="69" y="31" width="22" height="4" transform="rotate(52 80 33)"/><rect x="49" y="58" width="22" height="4"/></svg></div>
-        <div><b>Four diggers</b><svg viewBox="0 0 120 70"><circle cx="60" cy="7" r="6"/><circle cx="60" cy="63" r="6"/><circle cx="18" cy="35" r="6"/><circle cx="102" cy="35" r="6"/><rect x="28" y="19" width="20" height="4" transform="rotate(-34 38 21)"/><rect x="72" y="19" width="20" height="4" transform="rotate(34 82 21)"/><rect x="28" y="47" width="20" height="4" transform="rotate(34 38 49)"/><rect x="72" y="47" width="20" height="4" transform="rotate(-34 82 49)"/></svg></div></div>
+        <div><b>Three diggers</b><svg viewBox="0 0 120 70"><circle cx="60" cy="8" r="6"/><circle cx="18" cy="60" r="6"/><circle cx="102" cy="60" r="6"/><rect x="30" y="32" width="18" height="4" transform="rotate(39 39 34)"/><rect x="72" y="32" width="18" height="4" transform="rotate(-39 81 34)"/><rect x="58" y="51" width="4" height="18"/></svg></div>
+        <div><b>Four diggers</b><svg viewBox="0 0 120 70"><circle cx="60" cy="7" r="6"/><circle cx="60" cy="63" r="6"/><circle cx="18" cy="35" r="6"/><circle cx="102" cy="35" r="6"/><rect x="30" y="19" width="18" height="4" transform="rotate(56 39 21)"/><rect x="72" y="19" width="18" height="4" transform="rotate(-56 81 21)"/><rect x="30" y="47" width="18" height="4" transform="rotate(-56 39 49)"/><rect x="72" y="47" width="18" height="4" transform="rotate(56 81 49)"/></svg></div></div>
       <p class="small">Circles are camps, bars are dig-site cards. With three or four diggers, you may only use the two sites beside your camp.</p>
     </div>
     <div>
@@ -111,7 +111,7 @@ td.n{font-family:Rye}
       <p>Do <b>one</b> of these:</p>
       <h3>Excavate</h3>
       <p>Lay a find from your hand at a dig site <b>beside your camp</b> (with two diggers, any of the three). If the site is empty, any find will do. If a find is already there, yours or a rival's, yours must <b>beat</b> it. Slide your find to your side of the site card: you hold that site.</p>
-      <p><b>Capture:</b> if you beat a <b>rival's</b> find, keep its cards face down in front of you. Each is worth 1 prestige at the end of the season. If you beat your own find, the old one is discarded.</p>
+      <p><b>Capture:</b> whenever you beat a find, yours or a rival's, keep its cards face down in front of you. Each is worth 1 prestige at the end of the season.</p>
       <h3>Poach</h3>
       <p>Take <b>one card from either end</b> of a find at a site beside your camp and insert it <b>anywhere</b> in your hand. If that empties the site, nobody holds it.</p>
       <p>Then <b>send a specimen:</b> give any one card from your hand, even the one you just took, to the digger across that site. They either insert it anywhere in their hand, or turn it away; a turned-away card is discarded for the season.</p>
@@ -157,7 +157,7 @@ td.n{font-family:Rye}
 
 <script src="/games/diggers/img/src/fossil-art.js"></script>
 <script>
-// five slab pages, a page of backs, then the field guides and markers
+// five slab pages, then the field guides and markers
 const marks = () => {
   const L = 0.5, T = 0.25, xs = [0, 2.5, 5, 7.5].map(v => L + v), ys = [0, 3.5, 7, 10.5].map(v => T + v);
   let s = '<svg class="marks" viewBox="0 0 8.5 11" preserveAspectRatio="none" width="100%" height="100%">';
@@ -170,8 +170,6 @@ SPECIES.forEach((sp, s) => {
   html += `<div class="page sheet"><div class="grid">${[1,2,3,4,5,6,7,8,9].map(v => `<img src="/games/diggers/img/src/tex/face-${s * 10 + v}.jpg" alt="">`).join('')}</div>${marks()}
     <div class="cap">${sp.name} · ${sp.rock} · cards 1–9, laid out as they sit in the slab</div></div>`;
 });
-html += `<div class="page sheet"><div class="grid">${Array(9).fill('<img src="/games/diggers/img/src/tex/back.jpg" alt="">').join('')}</div>${marks()}
-  <div class="cap">Card backs (optional): print on the reverse of any sheet, or sleeve the cards over plain backs</div></div>`;
 html += `<div class="page sheet"><div class="grid">${Array(4).fill('<img src="/games/diggers/img/src/tex/ref.jpg" alt="">').join('')}<img src="/games/diggers/img/src/tex/leader.jpg" alt=""></div>${marks()}
   <div class="cap">Four field guides, one per digger, and the Expedition Leader card</div></div>`;
 // crop marks for the site block: two 88 mm columns, a cut every 31.5 mm; the middle line is a fold, marked dashed. Marks start 0.06 in off the art and run 0.3 in

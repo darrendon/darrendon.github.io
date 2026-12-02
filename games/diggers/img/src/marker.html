@@ -21,20 +21,24 @@ html,body{margin:0;background:#000}
 #m.fx .band{position:absolute;left:0;right:0;top:192px;height:120px;background:#9c3f27;box-shadow:inset 0 5px 0 rgba(36,24,14,.55),inset 0 -5px 0 rgba(36,24,14,.55);display:flex;align-items:center;justify-content:center;gap:34px}
 #m.fx .band b{font-family:Rye;font-weight:400;font-size:66px;letter-spacing:8px;color:#f6e8c8;line-height:1;white-space:nowrap;text-shadow:0 2px 0 rgba(36,24,14,.5)}
 #m.fx .band svg{width:62px;height:62px;flex:none}
-#m.fx .half{position:absolute;left:70px;right:70px;height:192px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+/* each rule sits on a cream label so it reads cleanly over the grain: effect name small in red, the rule big in a plain serif */
+#m.fx .half{position:absolute;left:34px;right:34px;height:192px;display:flex;align-items:center;justify-content:center}
 #m.fx .half.top{top:0;transform:rotate(180deg)}#m.fx .half.bot{bottom:0}
-#m.fx .half h2{margin:0;font-family:"IM Fell English SC";font-weight:400;font-size:66px;letter-spacing:4px;line-height:1;mix-blend-mode:multiply;color:#3b230f}
-#m.fx .half p{margin:0;font-family:"IM Fell English";font-size:48px;line-height:1.08;mix-blend-mode:multiply;color:#2d1a0b;max-width:1220px}
+#m.fx .lab{box-sizing:border-box;width:100%;height:158px;background:#fbf3e2;border:4px solid #3b230f;border-radius:14px;box-shadow:0 3px 6px rgba(40,20,6,.4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 26px}
+#m.fx .half.top .lab{box-shadow:0 -3px 6px rgba(40,20,6,.4)}
+#m.fx .lab h2{margin:0;font-family:"IM Fell English SC";font-weight:400;font-size:44px;letter-spacing:4px;line-height:1;color:#9c3f27}
+#m.fx .lab p{margin:0;font-family:Spectral,serif;font-weight:600;font-size:60px;line-height:1.02;color:#24180e;white-space:nowrap}
 </style></head><body><div id="m"><canvas id="cv" width="1408" height="504"></canvas><div class="bev"></div></div>
 <script>
 const W = 1408, H = 504;
 const SITES = [
-  ['Como Bluff', 'Site I · Wyoming Territory · 1877', 'Hard Rock', 'Finds here are 2 or more cards.'],
-  ['Garden Park', 'Site II · Colorado · 1877', 'Shared Claim', 'A find that ties the one here takes the site.'],
-  ['Morrison', 'Site III · Colorado · 1877', 'Overturned Beds', 'At equal size and kind, the lower total wins.'],
-  ['Smoky Hill', 'Site IV · Kansas · 1870', 'Shallow Pit', 'Finds here are 1 or 2 cards.'],
-  ['Judith River', 'Site V · Montana Territory · 1876', 'Trackway', 'Runs beat sets of the same size. Suited runs still beat both.'],
-  ['Lance Creek', 'Site VI · Wyoming Territory · 1889', 'Open Pit', 'When you poach here, discard a card instead of sending one.'],
+  ['Como Bluff', 'Site I · Wyoming Territory · 1877', 'Hard Rock', 'Finds here: 2 or more cards.'],
+  ['Garden Park', 'Site II · Colorado · 1877', 'Shared Claim', 'A find that ties takes the site.'],
+  ['Morrison', 'Site III · Colorado · 1877', 'Overturned Beds', 'Same size and kind? Lower total wins.'],
+  ['Smoky Hill', 'Site IV · Kansas · 1870', 'Shallow Pit', 'Finds here: 1 or 2 cards.'],
+  ['Judith River', 'Site V · Montana Territory · 1876', 'Trackway', 'Runs beat sets. Suited runs still beat both.'],
+  ['Lance Creek', 'Site VI · Wyoming Territory · 1889', 'Open Pit', 'Poach here: discard a card instead of giving one.'],
 ];
 const q = new URLSearchParams(location.search), i = +(q.get('i') || 0), fx = q.get('side') === 'fx';
 const [NAME, SUB, FXN, FXR] = SITES[i];
@@ -47,7 +51,7 @@ const tool = (col) => `<svg viewBox="0 0 100 100" fill="${col}" aria-hidden="tru
 if (fx) {
   m.classList.add('fx');
   m.insertAdjacentHTML('beforeend', `<div class="band">${tool('#f6e8c8')}<b>${NAME.toUpperCase()}</b>${tool('#f6e8c8')}</div>` +
-    ['top', 'bot'].map(k => `<div class="half ${k}"><h2>${FXN}</h2><p>${FXR}</p></div>`).join(''));
+    ['top', 'bot'].map(k => `<div class="half ${k}"><div class="lab"><h2>${FXN}</h2><p>${FXR}</p></div></div>`).join(''));
 } else {
   m.insertAdjacentHTML('beforeend', `<div class="scale">${'<i></i>'.repeat(16)}</div><div class="rule a"></div><div class="rule b"></div>
     <div class="end l">${tool('#3b230f')}</div><div class="end r">${tool('#3b230f')}</div>
@@ -86,7 +90,8 @@ document.fonts.ready.then(() => {
   if (fx) {
     // keep the band's name clear of the tool marks, and every rule on at most two lines
     const b = m.querySelector('.band b'); let fs = 66; while (b.getBoundingClientRect().width > W - 340 && fs > 40) { fs -= 2; b.style.fontSize = fs + 'px'; }
-    m.querySelectorAll('.half p').forEach(p => { let f = 48; while (p.getBoundingClientRect().height > 48 * 1.08 * 2 + 2 && f > 30) { f -= 2; p.style.fontSize = f + 'px'; } });
+    // one line per rule, as big as fits
+    m.querySelectorAll('.lab p').forEach(p => { let f = 60; while (p.scrollWidth > W - 68 - 60 && f > 36) { f -= 2; p.style.fontSize = f + 'px'; } });
   } else fit(document.getElementById('name'), W - 2 * 178, 80, 146);
   window.__done = true;
 });

@@ -1101,12 +1101,12 @@ const SITES = ["Como Bluff", "Garden Park", "Morrison", "Smoky Hill", "Judith Ri
 // Advanced variant: each site card's back has an effect. Every season the site cards are reshuffled and dealt.
 const SITE_FX = ["hard", "shared", "overturned", "shallow", "trackway", "open"];
 const FX = {
-  overturned: { name: "Overturned Beds", rule: "At equal size and kind, the lower total wins." },
-  shared:     { name: "Shared Claim",    rule: "A find that ties the one here takes the site." },
-  trackway:   { name: "Trackway",        rule: "Runs beat sets of the same size. Suited runs still beat both." },
-  shallow:    { name: "Shallow Pit",     rule: "Finds here are 1 or 2 cards." },
-  hard:       { name: "Hard Rock",       rule: "Finds here are 2 or more cards." },
-  open:       { name: "Open Pit",        rule: "When you poach here, discard a card instead of sending one." },
+  overturned: { name: "Overturned Beds", rule: "Same size and kind? Lower total wins." },
+  shared:     { name: "Shared Claim",    rule: "A find that ties takes the site." },
+  trackway:   { name: "Trackway",        rule: "Runs beat sets. Suited runs still beat both." },
+  shallow:    { name: "Shallow Pit",     rule: "Finds here: 1 or 2 cards." },
+  hard:       { name: "Hard Rock",       rule: "Finds here: 2 or more cards." },
+  open:       { name: "Open Pit",        rule: "Poach here: discard a card instead of giving one." },
 };
 const TITLES = ["", "Prof.", "Dr.", "Mr."];
 
@@ -1201,9 +1201,9 @@ function doPlay(G, p, lane, s, e) {
   const cards = h.splice(s, e - s);
   const L = G.lanes[lane];
   const took = L.owner !== null && L.owner !== p;
-  const site = laneName(G, lane);
-  const verb = L.meld.length ? (took ? `took ${site} from ${obj(G, L.owner)}, keeping ${L.meld.length} fossil${L.meld.length === 1 ? "" : "s"} as prestige` : `strengthened ${p === 0 && !G.online ? "your" : "their"} hold on ${site}`) : `staked ${site}`;
-  if (took) G.players[p].cap += L.meld.length; // a beaten rival find is kept face down, 1 prestige a card; your own old find is discarded
+  const site = laneName(G, lane), kept = `${L.meld.length} fossil${L.meld.length === 1 ? "" : "s"} as prestige`;
+  const verb = L.meld.length ? (took ? `took ${site} from ${obj(G, L.owner)}, keeping ${kept}` : `strengthened ${p === 0 && !G.online ? "your" : "their"} hold on ${site}, keeping ${kept}`) : `staked ${site}`;
+  if (L.owner !== null) G.players[p].cap += L.meld.length; // every beaten find, a rival's or your own, is kept face down, 1 prestige a card
   L.meld = cards; L.owner = p;
   G.last = { lane };
   addLog(G, `<b>${G.players[p].name}</b> unearthed ${describe(cards)} and ${verb}.`);
@@ -1368,7 +1368,7 @@ function turnsLeft(h) {
   return dp[n];
 }
 const faceCost = h => turnsLeft(h) + h.length * 0.05;
-// Bots weigh: getting out (each fossil left costs 1), capturing (each beaten rival fossil is 1),
+// Bots weigh: getting out (each fossil left costs 1), capturing (each beaten fossil is 1, a rival's or their own),
 // holding sites (+1 each at season end), the size of find a laid find offers as a prize, and the best find still in the rock face.
 function botChoose(G, p) {
   const h = G.players[p].hand; let best = null;
@@ -1378,7 +1378,7 @@ function botChoose(G, p) {
     if (!canPlayOn(G, lane, x.inf)) continue;
     const L = G.lanes[lane], nh = [...h.slice(0, x.s), ...h.slice(x.e)];
     if (!nh.length) { consider(1e6, { kind: "play", lane, s: x.s, e: x.e }); continue; }
-    let sc = -faceCost(nh) + (L.owner !== p && L.owner !== null ? L.meld.length : 0) + bestMeld(nh)[0] * 0.25 - 0.25 * x.inf[0];
+    let sc = -faceCost(nh) + (L.owner !== null ? L.meld.length : 0) + bestMeld(nh)[0] * 0.25 - 0.25 * x.inf[0];
     if (L.owner !== p) sc += 0.6 + 0.1 * x.inf[0];
     consider(sc, { kind: "play", lane, s: x.s, e: x.e });
   }
@@ -1428,7 +1428,7 @@ const TUT_STEPS = [
   { next: true, focus: "hand", title: "Your rock face",
     text: () => `Along the bottom are your twelve fossils, in the order they were dealt. They're <b>locked</b>: you can never rearrange them, so only fossils sitting side by side can come out together. Each one is a number from 1 to 9 from one of the species.` },
   { next: true, focus: "sites", title: "Three dig sites",
-    text: () => `Between your camp and Prof. Ashworth's lie three dig sites, Como Bluff, Garden Park and Morrison: the lanes you two fight over. On your turn you either <b>excavate</b> a find at a site or <b>poach</b> from one. Beat a rival's find and you keep its fossils as prestige, 1 each. When the season closes, each site you hold is worth 1 more, and each fossil left in your rock face costs 1.` },
+    text: () => `Between your camp and Prof. Ashworth's lie three dig sites, Como Bluff, Garden Park and Morrison: the lanes you two fight over. On your turn you either <b>excavate</b> a find at a site or <b>poach</b> from one. Beat any find, a rival's or your own, and you keep its fossils as prestige, 1 each. When the season closes, each site you hold is worth 1 more, and each fossil left in your rock face costs 1.` },
   { act: "play", cards: [3, 14, 5], lane: 0, title: "Excavate a run",
     text: () => `A <b>run</b> is numbers in order. Tap your 3, 4 and 5, which sit side by side, then tap <b>Como Bluff</b>. An unclaimed site takes any find.` },
   { act: "scout", lane: 0, place: 2, send: 22, title: "Poach it back",
@@ -1440,7 +1440,7 @@ const TUT_STEPS = [
   { act: "play", cards: ["P", 17, 8], lane: 0, title: "More cards wins",
     text: () => `Ashworth staked Morrison with 3-4-5, but Como Bluff now holds only his two leftover 6s. A find with more cards always wins, whatever its kind. Tap your 6-7-8, take <b>Como Bluff</b> back and keep his two 6s.` },
   { act: "play", cards: [9, 19, 29], lane: 2, title: "Close the season",
-    text: () => `The 2 you sent came back to bite: Ashworth made a set of three 2s and laid it over his own run at Morrison. When finds match in size and kind, the <b>higher total</b> wins. Your three 9s are your last fossils. Play them at <b>Morrison</b>: you keep his three 2s, and emptying your rock face closes the season on the spot, with nothing left to count against you.` },
+    text: () => `The 2 you sent came back to bite: Ashworth made a set of three 2s and laid it over his own run at Morrison, keeping those three fossils as prestige: any find you beat is yours to keep, even your own. When finds match in size and kind, the <b>higher total</b> wins. Your three 9s are your last fossils. Play them at <b>Morrison</b>: you keep his three 2s, and emptying your rock face closes the season on the spot, with nothing left to count against you.` },
 ];
 let tut = null;
 function startTutorial() {
@@ -1752,7 +1752,7 @@ function rulesHtml() {
   const c = G ? G.cfg : CONFIG[ui.setupN];
   return `<details class="rules" data-key="rules" ${ui.open.rules ? "open" : ""}><summary>Rules reference</summary><ul>
     <li><b>Your rock face is locked.</b> Fossils sit in the order they were dealt, and you can't rearrange them. It only changes when fossils come out or are set in.</li>
-    <li><b>Excavate:</b> take up to 4 adjacent fossils that form a <i>run</i> (consecutive numbers in order, like 3-4-5) or a <i>set</i> (all the same number). Place the find at a site beside your camp. An unclaimed site takes any find. A claimed site, yours or a rival's, needs a find that outshines it: more cards, then the better kind, then the higher total. A <i>suited run</i> (all one species) beats a set of the same size; a set beats a run. The site is yours. If you beat a rival's find, keep its fossils face down: 1 prestige each. If you beat your own, the old find is discarded.</li>
+    <li><b>Excavate:</b> take up to 4 adjacent fossils that form a <i>run</i> (consecutive numbers in order, like 3-4-5) or a <i>set</i> (all the same number). Place the find at a site beside your camp. An unclaimed site takes any find. A claimed site, yours or a rival's, needs a find that outshines it: more cards, then the better kind, then the higher total. A <i>suited run</i> (all one species) beats a set of the same size; a set beats a run. The site is yours. Whenever you beat a find, a rival's or your own, keep its fossils face down: 1 prestige each.</li>
     <li><b>Poach:</b> take an end bone from a find at a site beside your camp and set it anywhere in your rock face. Then send any fossil from your rock face to the rival across that site. They keep it or turn it away, and a turned-away fossil is out of the dig this season.</li>
     <li><b>Closing a season:</b> the moment a digger's rock face is empty. Score the fossils you captured, +1 for each site you hold, and −1 for each fossil left in your rock face.</li>
     <li><b>Between seasons:</b> every site and rock face is cleared, the deck is reshuffled, and each camp gets ${c.hand} fresh fossils.</li>
@@ -1869,7 +1869,7 @@ const Motion = (() => {
       let to = null, faceDown = false, fadeOut = false, q = null;
       if (p.zone === "lane") {
         const L = p.lane, o = nm.owner[L];
-        if (o !== null && o !== pm.owner[L] && nm.caps[o] > pm.caps[o]) { q = o; to = pileR(o); faceDown = true; }
+        if (o !== null && nm.caps[o] > pm.caps[o] && nm.meld[L].length && nm.meld[L][0] !== pm.meld[L][0]) { q = o; to = pileR(o); faceDown = true; }
         else if (nm.meld[L].length === pm.meld[L].length - 1 && pm.turn !== 0) { to = shrink(seatR(pm.turn)); fadeOut = true; }
       } else {
         const r = G.players.findIndex((_, i) => i !== 0 && nm.counts[i] > pm.counts[i]);
