@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/games/sentai/play/cards.css">
 <style>
-/* Source for sentai-print-and-play.pdf (emailed on request, not published): US Letter portrait, no margins, backgrounds on.
-   Two pages of rules, then sheets of up to nine poker cards. Only the Boss sheets are followed by their backs, mirrored for a
-   long-edge duplex flip. The cards are drawn by play/art.js from the numbers in play/engine.js, so the kit always matches
+/* Source for the two print-and-play PDFs (emailed on request, not published): US Letter portrait, no margins, backgrounds on.
+   sentai-print-and-play-cards.pdf is the sheets of nine card fronts. sentai-print-and-play-rules-and-backs.pdf is the two
+   rules pages, then one back page per Boss sheet, each row mirrored for a long-edge flip (feed the printed Boss sheets back in). The cards are drawn by play/art.js from the numbers in play/engine.js, so the kit always matches
    the online game. */
 :root{--ink:#1F1A2B;--red:#E2482F;--gold:#F0B429;--soft:#6A5F57;--line:#E2CFAB;--accent:#C93A22;--disp:Archivo,"Arial Black",sans-serif}
 *{box-sizing:border-box}
@@ -170,17 +170,16 @@ html,body{margin:0;background:#8E9499}
   const sheets = []; let cur = null;
   for (const k of cards) { if (!cur || cur.cards.length === 9 || (k.g === 'boss' && cur.g !== 'boss')) { cur = { g: k.g, cards: [] }; sheets.push(cur); } cur.cards.push(k); }
   const name = (sh) => sh.g === 'boss' ? [...new Set(sh.cards.map((k) => k.n))].join(' / ') : sh.cards.some((k) => k.g === 'extra') ? 'Hero cards, reference, Energy and powers' : 'Hero cards';
-  let html = '', pg = 3;
+  let html = '';
   sheets.forEach((sh, si) => {
     const cells = Array.from({ length: 9 }, (_, i) => sh.cards[i] || null);
-    html += '<section class="page"><div class="grid">' + cells.map((k) => k ? k.f : '<i></i>').join('') + '</div><div class="label">Sentai · ' + name(sh) + ' · fronts ' + (si + 1) + ' of ' + sheets.length + ' · page ' + (pg++) + '</div></section>';
+    html += '<section class="page"><div class="grid">' + cells.map((k) => k ? k.f : '<i></i>').join('') + '</div><div class="label">Sentai · ' + name(sh) + ' · fronts sheet ' + (si + 1) + ' of ' + sheets.length + '</div></section>';
     if (sh.g !== 'boss') return;   // only the Boss cards get printed backs
     // backs: each row mirrored left to right, for a long-edge flip
     const back = []; for (let r = 0; r < 3; r++) for (let c = 2; c >= 0; c--) back.push(cells[r * 3 + c]);
-    html += '<section class="page"><div class="grid">' + back.map((k) => k ? k.b : '<i></i>').join('') + '</div><div class="label">Sentai · backs ' + (si + 1) + ' of ' + sheets.length + ' · page ' + (pg++) + '</div></section>';
+    html += '<section class="page bk"><div class="grid">' + back.map((k) => k ? k.b : '<i></i>').join('') + '</div><div class="label">Sentai · ' + name(sh) + ' · back of fronts sheet ' + (si + 1) + '</div></section>';
   });
   document.body.insertAdjacentHTML('beforeend', html);
-  window.__pages = pg - 1;
   document.fonts.load('900 20px Archivo').then(() => document.fonts.load('700 20px Jost')).then(() => document.fonts.ready).then(() => window.__done = true);
 })();
 </script>
