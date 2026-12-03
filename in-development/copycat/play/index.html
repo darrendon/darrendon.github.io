@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Copycat · Play online</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/dev-table.css?v=79371b01">
+<style>
+  body{--t-bg:#FDF1E6;--t-card:#FFFBF5;--t-ink:#4A3428;--t-muted:#86695A;--t-line:#F0D9C4;--t-accent:#E0644E;--t-accent-ink:#fff;--t-mast:#F8D3C1;--t-mast-ink:#4A3428;--ink:#4A3428;--pink:#FBE1DA;--copy:#E0644E}
+  .dt-mast h1{font-family:Fraunces,Jost,serif;font-weight:900;letter-spacing:.005em;color:#4A3428}
+  .mast-cats{display:flex;gap:6px;margin-top:10px}
+  .mast-cats svg{width:54px;height:54px;display:block}
+  .c0{--c:#E08A3C}.c1{--c:#7F86A0}.c2{--c:#D98236}.c3{--c:#5A5463}.c4{--c:#C9A06A}.c5{--c:#3E3A47}.c6{--c:#8C6A55}.c7{--c:#C78F8B}
+
+  .cc{display:flex;flex-direction:column;gap:14px;max-width:1000px;margin:0 auto}
+  .panel{background:var(--t-card);border:1px solid var(--t-line);border-radius:16px;padding:clamp(12px,2.5vw,18px)}
+  .muted{color:var(--t-muted);font-size:14.5px;margin:0}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+  /* the table: one chip per cat */
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+  .seat{display:flex;align-items:center;gap:8px;background:var(--t-card);border:1px solid var(--t-line);border-radius:14px;padding:6px 10px 6px 6px;min-width:0}
+  .seat.me{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+  .seat svg{width:40px;height:40px;flex:none;display:block}
+  .seat .nm{font-weight:600;font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seat .sc{font-size:13px;color:var(--t-muted);line-height:1.2}
+  .seat .sc b{color:var(--t-ink);font-size:15px}
+  .seat .in{min-width:0;display:flex;flex-direction:column}
+  .seat .pen{font-size:12.5px;color:var(--t-muted);line-height:1.2;white-space:nowrap}
+  .seat .pen.done{color:#3E8A5A;font-weight:600}
+
+  /* the category card */
+  .card{position:relative;max-width:520px;margin:0 auto;width:100%;background:#FFFBF5;border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink),0 24px 30px -22px rgba(74,52,40,.6);padding:18px 20px 16px;text-align:center;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:7px;border:2px dashed #F0C9B6;border-radius:13px;pointer-events:none}
+  .card .grp{display:inline-block;font:600 11.5px/1 Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--t-muted);background:var(--pink);border-radius:999px;padding:6px 10px}
+  .card h2{margin:12px 0 8px;font:900 clamp(26px,5.4vw,40px)/1.05 Fraunces,Jost,serif;color:var(--ink);text-wrap:balance}
+  .card .rule{margin:0;font-size:15px;color:var(--t-muted);line-height:1.4;text-wrap:pretty}
+  .card .paws{position:absolute;right:14px;bottom:10px;width:38px;height:38px;opacity:.5}
+  .countdown{text-align:center;font:900 clamp(44px,10vw,72px)/1 Fraunces,Jost,serif;color:var(--copy);animation:pop .45s cubic-bezier(.3,.7,.3,1)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:none}}
+
+  /* writing */
+  .timer{position:relative;height:16px;border-radius:999px;background:var(--t-line);overflow:hidden;max-width:520px;width:100%;margin:0 auto}
+  .timer i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--copy);border-radius:999px}
+  .timer span{position:absolute;inset:0;display:grid;place-items:center;font:700 11.5px/1 Jost;letter-spacing:.08em;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+  .write{display:flex;gap:8px;max-width:520px;width:100%;margin:0 auto}
+  .write input{flex:1;min-width:0;border:2px solid var(--t-line);border-radius:12px;padding:12px 13px;font-size:17px;background:#fff;color:var(--t-ink)}
+  .write input:focus{outline:2px solid var(--copy);outline-offset:1px}
+  .mylist{display:flex;flex-wrap:wrap;gap:8px;max-width:520px;width:100%;margin:0 auto;min-height:40px;align-content:flex-start}
+  .ans{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 13px;border-radius:999px;background:#fff;border:1.5px solid var(--t-line);font-size:15.5px;font-weight:600;line-height:1.1;max-width:100%}
+  .ans span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ans button{border:0;background:var(--pink);color:var(--ink);width:22px;height:22px;border-radius:50%;font-size:14px;line-height:1;cursor:pointer;flex:none}
+  .tally{max-width:520px;width:100%;margin:0 auto;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .tally b{font-weight:700;font-size:17px;color:var(--t-ink)}
+
+  /* the reveal */
+  .lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .who{display:flex;flex-direction:column;gap:8px;background:var(--t-card);border:1.5px solid var(--t-line);border-radius:16px;padding:10px 12px 12px}
+  .who.busted{background:#FFF3EF;border-color:#F3B7A8}
+  .who.me{box-shadow:0 0 0 2px var(--c) inset}
+  .who header{display:flex;align-items:center;gap:8px}
+  .who header svg{width:52px;height:52px;flex:none}
+  .who header .nm{font-weight:700;font-size:15.5px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who header .pts{margin-left:auto;text-align:right;line-height:1;flex:none}
+  .who header .pts b{display:block;font:900 26px/1 Fraunces,Jost,serif;color:#3E8A5A}
+  .who.busted header .pts b{color:var(--copy)}
+  .who header .pts small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t-muted)}
+  .stamp{align-self:flex-start;font:900 13px/1 Fraunces,Jost,serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--copy);border-radius:7px;padding:5px 8px;transform:rotate(-3deg);animation:pop .4s cubic-bezier(.3,.7,.3,1)}
+  .alist{display:flex;flex-wrap:wrap;gap:6px}
+  .alist .a{border:1.5px solid var(--t-line);background:#fff;border-radius:999px;padding:5px 11px;font-size:14.5px;font-weight:600;line-height:1.15;max-width:100%;text-align:left;color:var(--t-ink);overflow-wrap:anywhere}
+  .alist button.a{cursor:pointer}
+  .alist button.a:hover{border-color:#E8B9A6}
+  .alist .a.hit{background:var(--copy);border-color:var(--copy);color:#fff}
+  .alist .a.off{text-decoration:line-through;opacity:.5}
+  .alist .none{font-size:14px;color:var(--t-muted);font-style:italic}
+  .help{font-size:13.5px;color:var(--t-muted);margin:0}
+
+  /* the end */
+  .final{text-align:center;padding:clamp(16px,4vw,28px) 14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .final svg{width:clamp(120px,26vw,170px);height:auto}
+  .final h2{margin:0;font:900 clamp(30px,6vw,44px)/1.05 Fraunces,Jost,serif}
+  .standings{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;min-width:min(320px,100%)}
+  .standings li{display:flex;align-items:center;gap:8px;font-size:15.5px;padding:4px 8px;border-radius:10px}
+  .standings li:first-child{background:var(--pink);font-weight:700}
+  .standings li svg{width:30px;height:30px}
+  .standings li b{margin-left:auto}
+  .hist{font-size:13.5px;color:var(--t-muted);margin:0}
+  .who .tot{font-size:13px;color:var(--t-muted);font-weight:500}
+  @media (max-width:600px){
+    .cats{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+    .seat{padding:4px 8px 4px 4px;gap:6px;border-radius:12px}
+    .seat svg{width:30px;height:30px}
+    .seat .nm{font-size:13px}
+    .reveal-cc [data-seats]{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/assets/js/tabletop.js?v=bbd86e78"></script>
+<script src="/assets/js/dev-table.js?v=7761d226"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.Copycat, A = window.CopycatArt, esc = DevTable.esc, T = window.Tabletop;
+  const snd = (n) => { try { T && T.sound(n); } catch (e) {} };
+  const coat = (s) => A.ORDER[s % A.ORDER.length];
+  const name = (v, s) => (v.players[s] ? v.players[s].name : 'Seat ' + (s + 1)).replace(/\s*\(bot\)$/, '');
+  const secs = (ms) => Math.max(0, Math.ceil(ms / 1000));
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const label = (v, s) => (s !== v.seat ? esc(name(v, s)) : /^you$/i.test(name(v, s)) ? 'You' : esc(name(v, s)) + ' (you)');
+
+  /* ---------------------------------------------------------------- pieces */
+  function seatsHTML(v, mood) {
+    return '<div class="cats">' + v.players.map((p, s) => {
+      let pen = '';
+      if (v.phase === 'write') pen = v.done[s] ? '<span class="pen done">✓ Done</span>' : '<span class="pen">✎ ' + v.counts[s] + ' written</span>';
+      return '<div class="seat c' + s + (s === v.seat ? ' me' : '') + '">' + A.cat({ coat: coat(s), mood: mood ? mood(s) : 'happy' }) +
+        '<div class="in"><span class="nm">' + label(v, s) + '</span><span class="sc"><b>' + p.score + '</b> / ' + v.target + '</span>' + pen + '</div></div>';
+    }).join('') + '</div>';
+  }
+  const cardHTML = (v) => '<div class="card"><span class="grp">' + esc(v.card.group) + '</span><h2>' + esc(v.card.name) + '</h2><p class="rule">' + esc(v.card.rule) + '</p>' +
+    '<svg class="paws" viewBox="0 0 40 40" aria-hidden="true">' + A.paw(14, 26, 9, '#F0C9B6', -20) + A.paw(28, 12, 7, '#F0C9B6', 15) + '</svg></div>';
+
+  /* ---------------------------------------------------------------- screens: each mounts once, then only updates */
+  let S = null, raf = 0;
+  const loop = (fn) => { cancelAnimationFrame(raf); const tick = () => { if (fn() !== false) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+  function render(el, v, api) {
+    const key = v.phase + ':' + v.round + ':' + (v.phase === 'end' ? v.winner : '');
+    if (!S || S.key !== key || !el.contains(S.root)) {
+      if (S && S.destroy) S.destroy();
+      cancelAnimationFrame(raf);
+      el.innerHTML = '<div class="cc"></div>';
+      S = ({ read: readScreen, write: writeScreen, reveal: revealScreen, end: endScreen })[v.phase](el.firstChild, v, api);
+      S.key = key; S.root = el.firstChild;
+    }
+    S.update(v);
+    api.status(statusOf(v));
+  }
+  function statusOf(v) {
+    if (v.phase === 'read') return 'Round ' + v.round + ': get ready';
+    if (v.phase === 'write') return 'Round ' + v.round + ': write!';
+    if (v.phase === 'reveal') return 'Round ' + v.round + ': the lists';
+    return 'Game over';
+  }
+
+  function readScreen(root, v) {
+    root.innerHTML = '<div data-seats></div>' + cardHTML(v) + '<div class="countdown" data-n></div><p class="muted" style="text-align:center">Write as many as you dare. Match anyone and you both score nothing.</p>';
+    snd('deal');
+    let until = 0, last = -1;
+    return {
+      update(v) {
+        root.querySelector('[data-seats]').innerHTML = seatsHTML(v, () => 'think');
+        until = performance.now() + v.msToWrite;
+        loop(() => {
+          const s = secs(until - performance.now());
+          if (s !== last) { last = s; const n = root.querySelector('[data-n]'); n.textContent = s > 0 ? s : 'Go!'; n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; if (s > 0) snd('chip'); }
+          return s > 0;
+        });
+      },
+    };
+  }
+
+  function writeScreen(root, v, api) {
+    root.innerHTML = '<div data-seats></div>' + cardHTML(v) +
+      '<div class="timer"><i data-bar></i><span data-left></span></div>' +
+      '<form class="write" data-form autocomplete="off"><input data-in maxlength="' + C.RULES.maxLen + '" placeholder="Type an answer, press Enter" autocapitalize="words" spellcheck="false" aria-label="Your answer"><button class="dt-btn go" type="submit">Add</button></form>' +
+      '<div class="mylist" data-list aria-live="polite"></div>' +
+      '<div class="tally"><span class="muted" data-tally></span><button class="dt-btn ghost sm" type="button" data-done>I’m done</button></div>';
+    const input = root.querySelector('[data-in]'), form = root.querySelector('[data-form]');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = input.value.trim();
+      if (!t) return;
+      const r = api.act({ t: 'add', text: t }, input);
+      if (r && r.ok) { input.value = ''; snd('place'); }
+      input.focus();
+    });
+    root.querySelector('[data-list]').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { api.act({ t: 'remove', i: +b.dataset.rm }, b); snd('slide'); } });
+    root.querySelector('[data-done]').addEventListener('click', (e) => api.act({ t: 'done' }, e.currentTarget));
+    setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 30);
+    let end = 0, total = v.writeMs, ticked = -1;
+    return {
+      update(v) {
+        root.querySelector('[data-seats]').innerHTML = seatsHTML(v, (s) => (s === v.seat ? 'happy' : 'think'));
+        const mine = v.mine || [], done = v.done[v.seat];
+        root.querySelector('[data-list]').innerHTML = mine.length ? mine.map((t, i) => '<span class="ans"><span>' + esc(t) + '</span>' + (done ? '' : '<button type="button" data-rm="' + i + '" aria-label="Remove ' + esc(t) + '">×</button>') + '</span>').join('') : '<p class="muted">Every answer is a point, and one more chance to be a copycat.</p>';
+        root.querySelector('[data-tally]').innerHTML = done ? 'Locked in with <b>' + mine.length + '</b>. Waiting for the others…' : 'Writing <b>' + mine.length + '</b> · worth ' + plural(mine.length, 'point') + ' if nobody copies you';
+        input.disabled = done; form.querySelector('button').disabled = done; root.querySelector('[data-done]').hidden = done;
+        end = performance.now() + v.msLeft;
+        loop(() => {
+          const ms = Math.max(0, end - performance.now());
+          root.querySelector('[data-bar]').style.width = (100 * ms / total) + '%';
+          const s = secs(ms);
+          root.querySelector('[data-left]').textContent = s ? s + ' s' : 'Pens down!';
+          if (s <= 5 && s > 0 && s !== ticked) { ticked = s; snd('chip'); }
+          return ms > 0;
+        });
+      },
+    };
+  }
+
+  function revealScreen(root, v, api) {
+    root.classList.add('reveal-cc');
+    root.innerHTML = '<div data-seats></div><div class="card" style="padding:12px 18px"><span class="grp">Round ' + v.round + '</span><h2 style="font-size:clamp(22px,4vw,30px);margin:8px 0 4px">' + esc(v.card.name) + '</h2></div>' +
+      '<div class="lists" data-lists></div>' +
+      '<p class="help">Think an answer doesn’t fit? Tap it to strike it out, and tap again to put it back.</p>' +
+      '<div class="row" style="justify-content:center"><button class="dt-btn go" data-next>Next round</button></div>';
+    snd('flip');
+    let first = true;
+    root.querySelector('[data-lists]').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) api.act({ t: 'strike', p: +b.dataset.p, i: +b.dataset.i }, b); });
+    const nb = root.querySelector('[data-next]');
+    nb.addEventListener('click', () => api.act({ t: 'next' }, nb));
+    return {
+      update(v) {
+        const r = v.reveal;
+        const mood = (s) => (r.busted[s] ? (s === v.seat ? 'sad' : 'shock') : r.pts[s] > 0 ? (r.pts[s] >= 4 ? 'smug' : 'joy') : 'think');
+        root.querySelector('[data-seats]').innerHTML = seatsHTML(v, mood);
+        root.querySelector('[data-lists]').innerHTML = r.lists.map((list, s) => {
+          const items = list.length ? list.map((a, i) => {
+            const cls = 'a' + (a.matched ? ' hit' : '') + (a.struck ? ' off' : '');
+            return s === v.seat ? '<span class="' + cls + '">' + esc(a.text) + '</span>' : '<button type="button" class="' + cls + '" data-p="' + s + '" data-i="' + i + '" title="' + (a.struck ? 'Put it back' : 'Doesn’t count?') + '">' + esc(a.text) + '</button>';
+          }).join('') : '<span class="none">Wrote nothing</span>';
+          return '<div class="who c' + s + (r.busted[s] ? ' busted' : '') + (s === v.seat ? ' me' : '') + '"><header>' + A.cat({ coat: coat(s), mood: mood(s) }) +
+            '<span style="min-width:0;display:flex;flex-direction:column"><span class="nm">' + label(v, s) + '</span><span class="tot">Total ' + (v.players[s].score + r.pts[s]) + ' / ' + v.target + '</span></span><span class="pts"><b>+' + r.pts[s] + '</b><small>' + (r.busted[s] ? 'copycat' : 'points') + '</small></span></header>' +
+            (r.busted[s] ? '<span class="stamp">Copycat!</span>' : '') + '<div class="alist">' + items + '</div></div>';
+        }).join('');
+        if (first) { first = false; if (r.busted[v.seat]) snd('nope'); else if (r.pts[v.seat] > 0) snd('win'); }
+        const top = Math.max(...v.players.map((p, s) => p.score + r.pts[s]));
+        nb.textContent = top >= v.target ? 'Add up the scores' : 'Next round';
+        nb.disabled = r.msToNext > 0;
+        if (r.msToNext > 0) setTimeout(() => { nb.disabled = false; }, r.msToNext + 50);
+      },
+    };
+  }
+
+  function endScreen(root, v, api) {
+    const order = v.players.map((p, s) => s).sort((a, b) => v.players[b].score - v.players[a].score);
+    const w = v.winner, you = w === v.seat;
+    root.innerHTML = '<div class="panel final">' + A.cat({ coat: coat(w), mood: 'joy' }) +
+      '<h2>' + (you ? 'You win!' : esc(name(v, w)) + ' wins!') + '</h2><p class="muted">' + (you ? 'The one true original.' : 'An original thinker. Or just lucky.') + '</p>' +
+      '<ol class="standings">' + order.map((s) => '<li class="c' + s + '">' + A.cat({ coat: coat(s), mood: s === w ? 'joy' : 'happy' }) + label(v, s) + '<b>' + v.players[s].score + '</b></li>').join('') + '</ol>' +
+      '<div class="row" style="justify-content:center;margin-top:12px"><button class="dt-btn go" data-again>Play again</button></div></div>' +
+      (v.history.length ? '<p class="hist">Last rounds: ' + v.history.map((h) => esc(h.cat)).join(' · ') + '</p>' : '');
+    snd('win');
+    const again = root.querySelector('[data-again]');
+    again.addEventListener('click', () => api.act({ t: 'again' }, again));
+    return { update() {} };
+  }
+
+  const mast = '<h1>Copycat</h1><div class="mast-cats" aria-hidden="true">' + ['orange', 'gray', 'calico', 'black', 'cream'].map((c, i) => A.cat({ coat: c, mood: i === 2 || i === 3 ? 'shock' : 'happy' })).join('') + '</div>';
+  DevTable.mount(document.getElementById('app'), {
+    id: 'copycat', title: 'Copycat', blurb: '3–8 players · 10–15 minutes', mast,
+    minPlayers: C.RULES.minPlayers, maxPlayers: C.RULES.maxPlayers, defaultPlayers: 5,
+    botNames: ['Mochi', 'Biscuit', 'Pickles', 'Noodle', 'Waffles', 'Pudding', 'Tofu', 'Dumpling', 'Peanut', 'Nugget', 'Sushi'],
+    chat: false,
+    options: [
+      { key: 'target', label: 'Play to', values: [[10, '10 points'], [15, '15 points'], [20, '20 points']], def: 15 },
+      { key: 'secs', label: 'Writing time', values: [[15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds']], def: 20 },
+    ],
+    create: (players, opts) => new C.Game(players, opts),
+    render,
+    rules:
+      '<p><b>Draw a category.</b> Something with plenty of answers everyone knows, like Dog breeds, Pixar films or Words ending in “ball.”</p>' +
+      '<p><b>Write.</b> Everyone gets 20 seconds to write as many answers as they dare.</p>' +
+      '<p><b>Copycat!</b> Read the lists out. If any one of your answers matches an answer on anyone else’s list, you’re both copycats and score nothing this round. Otherwise every answer is a point.</p>' +
+      '<p><b>Push your luck.</b> One more answer is one more point, and one more chance to be copied. The obvious answers are dangerous… unless everyone else is avoiding them too.</p>' +
+      '<p><b>Win.</b> First to 15 points wins. Matching forgives capitals, plurals and small typos. If an answer doesn’t fit the category, anyone can tap it to strike it out.</p>',
+  });
+})();
+</script>
+</body>
+</html>

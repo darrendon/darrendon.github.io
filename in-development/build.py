@@ -129,6 +129,26 @@ GAMES = [
            dict(q='Did the night-shift bakery add to the fun?', type='scale', lo='Didn’t notice it', hi='Made the game'),
            dict(q='What was the funniest cake?', type='text', rows=2),
            dict(q='What would you change?', type='text')]),
+  dict(slug='copycat', title='Copycat', cls='d-copy',
+       hook='A push-your-luck party game about not thinking alike. Write as many answers as you dare, but if any one of them matches someone else’s, you’re both copycats and score nothing.',
+       card='A category, 20 seconds and a pen. Every answer is a point, unless someone else wrote it too. Then you’re both copycats.',
+       specs=[('Players', '3–8'), ('Time', '10–15 min'), ('Genre', 'Party · Push Your Luck'), ('For fans of', 'Scattergories')],
+       now='Whether one match wiping out your whole round feels fair or too harsh at a big table, how many answers people actually dare to write, and which categories have the best mix of answers everyone thinks of and answers that make the table say “oh, good one.”',
+       steps=[('Draw a category', 'Flip a card: something with plenty of answers everyone knows, like Dog breeds, Pixar films or Words ending in “ball.” Each card settles the usual arguments up front (Goofy counts as a dog).'),
+              ('Write', 'Everyone has 20 seconds to write as many answers as they dare.'),
+              ('Copycat!', 'Read the lists out. If <b>any one</b> of your answers matches an answer on anyone else’s list, you’re both copycats and score nothing this round.'),
+              ('Score', 'If nobody copied you, every answer on your list is a point.'),
+              ('Push your luck', 'One more answer is one more point and one more chance to be copied. The obvious answers are dangerous, unless everyone else is avoiding them too.'),
+              ('Win', 'The first player to 15 points wins.')],
+       play=dict(modes=[('Play against bots', 'Two to seven bot cats. They know the obvious answers, dodge them at a big table and play it safer after getting caught.'), ('Host an online table', 'Three to eight people, each on their own phone, with a five-letter code. Bots fill empty seats.')]),
+       fb=[dict(q='How much fun was it?', type='scale', lo='Not for me', hi='Loved it'),
+           dict(q='How many answers did you usually dare to write?', type='choice', options=['1–2', '3–4', '5 or more']),
+           dict(q='How did getting caught as a copycat feel?', type='choice', options=['Hilarious', 'Fair', 'Too harsh']),
+           dict(q='Did writing the obvious answer ever pay off?', type='choice', options=['Yes', 'Once or twice', 'Never']),
+           dict(q='How hard were the categories?', type='scale', lo='Too easy', hi='Too hard'),
+           dict(q='Any category you loved, or one that should go?', type='text', rows=2),
+           dict(q='How many players, and how did that count feel?', type='text', rows=2),
+           dict(q='What would you change?', type='text')]),
   dict(slug='2-jibber-2-jabble', title='2 Jibber 2 Jabble', cls='d-jib',
        hook='The sequel to Jibber Jabble. Instead of spelling a clue one letter at a time, your team builds a question one word at a time.',
        card='One player guesses while everyone else builds a question one word at a time. Every question starts with Who, What, When, Where or Why and ends with “hmm?”',
@@ -207,7 +227,7 @@ FOOT = '''
 '''
 
 # every game named under "For fans of" links to its BoardGameGeek page
-BGG = {'Jibber Jabble': 438964, 'The Resistance': 41114, 'Hanabi': 98778, 'Telestrations': 46213, 'Bullseye': 423989}
+BGG = {'Scattergories': 2381, 'Jibber Jabble': 438964, 'The Resistance': 41114, 'Hanabi': 98778, 'Telestrations': 46213, 'Bullseye': 423989}
 def comps(v): return ' · '.join(f'<a href="https://boardgamegeek.com/boardgame/{BGG[n]}" target="_blank" rel="noopener">{e(n)}</a>' if n in BGG else e(n) for n in v.split(' · '))
 def specs_meta(g): return ''.join(f'<li>{e(v)}{" Players" if k == "Players" else ""}</li>' for k, v in g['specs'] if k in ('Players', 'Time', 'Genre'))
 def img(g, name, w=None): return f'/in-development/{g["slug"]}/img/{name}{("-" + str(w)) if w else ""}.webp'
