@@ -6,7 +6,8 @@
    Runs in the host's browser through the shared table (assets/js/dev-table.js) and in node for sim.js.
    Every tunable number is in RULES.
 
-   Categories: [name, group, ruling, answers]. Answers are the bots' word bank, in four tiers separated by "|":
+   Categories: [name, group, ruling, answers]. Only the name is shown in play; the group and the ruling are for
+   the category list and for settling arguments at a real table. Answers are the bots' word bank, in four tiers separated by "|":
    the answers nearly everyone thinks of first, then common ones, then good pulls, then deep cuts. Alternate
    spellings and names for the same answer are joined with "=" (the first is the one shown). Players can write
    anything that fits the category, not only what's here: an answer that isn't in the bank still matches by
@@ -19,7 +20,8 @@
     writeMs: 20000,        // time to write (table option: 15, 20 or 30 s)
     graceMs: 900,          // answers still accepted after time runs out (network lag)
     revealMinMs: 2500,     // the reveal stays up at least this long before Next round works
-    target: 15,            // first to this many points wins (table option: 10, 15 or 20)
+    targets: { 3: 15, 4: 14, 5: 13, 6: 12, 7: 11, 8: 10 },   // first to this many points wins, by table size: about 7–10 rounds at any size
+    lengthStep: 5,         // table option: a quick game is 5 points lower, a long one 5 higher
     maxAnswers: 12, maxLen: 32,
     tierKnow: [0.97, 0.72, 0.34, 0.12],   // chance a bot knows an answer in each tier (before its own knowledge factor)
     tierPull: [10, 4, 1.6, 0.8],          // how strongly each tier comes to mind first
@@ -342,7 +344,8 @@
       this.rng = env.rng || Math.random;
       this.players = players.map((p) => ({ name: clean(p.name, 20) || 'Player', bot: !!p.bot }));
       this.N = this.players.length;
-      this.target = [10, 15, 20, 25].includes(+opts.target) ? +opts.target : RULES.target;
+      const base = RULES.targets[Math.max(RULES.minPlayers, Math.min(RULES.maxPlayers, this.N))];
+      this.target = base + ({ quick: -RULES.lengthStep, long: RULES.lengthStep }[opts.length] || 0);
       this.writeMs = [15, 20, 30].includes(+opts.secs) ? +opts.secs * 1000 : RULES.writeMs;
       this.tempers = this.players.map((p) => (p.bot ? makeTemper(this.rng) : null));
       this.scores = this.players.map(() => 0);
@@ -495,7 +498,7 @@
       const v = {
         seat, N: this.N, phase: this.phase, round: this.round, target: this.target, writeMs: this.writeMs,
         players: this.players.map((p, s) => ({ name: p.name, bot: p.bot, score: this.scores[s] })),
-        card: { name: b.name, group: b.group, rule: b.rule },
+        card: { name: b.name },
         history: this.history.slice(-8),
       };
       if (this.phase === 'read') v.msToWrite = Math.max(0, this.writeStart - t);

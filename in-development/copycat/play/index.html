@@ -36,9 +36,8 @@
   .card{position:relative;max-width:520px;margin:0 auto;width:100%;background:#FFFBF5;border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink),0 24px 30px -22px rgba(74,52,40,.6);padding:18px 20px 16px;text-align:center;overflow:hidden}
   .card::before{content:"";position:absolute;inset:7px;border:2px dashed #F0C9B6;border-radius:13px;pointer-events:none}
   .card .grp{display:inline-block;font:600 11.5px/1 Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--t-muted);background:var(--pink);border-radius:999px;padding:6px 10px}
-  .card h2{margin:12px 0 8px;font:900 clamp(26px,5.4vw,40px)/1.05 Fraunces,Jost,serif;color:var(--ink);text-wrap:balance}
+  .card h2{margin:10px 0;font:900 clamp(26px,5.4vw,40px)/1.05 Fraunces,Jost,serif;color:var(--ink);text-wrap:balance}
   .card .rule{margin:0;font-size:15px;color:var(--t-muted);line-height:1.4;text-wrap:pretty}
-  .card .paws{position:absolute;right:14px;bottom:10px;width:38px;height:38px;opacity:.5}
   .countdown{text-align:center;font:900 clamp(44px,10vw,72px)/1 Fraunces,Jost,serif;color:var(--copy);animation:pop .45s cubic-bezier(.3,.7,.3,1)}
   @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:none}}
 
@@ -124,8 +123,7 @@
         '<div class="in"><span class="nm">' + label(v, s) + '</span><span class="sc"><b>' + p.score + '</b> / ' + v.target + '</span>' + pen + '</div></div>';
     }).join('') + '</div>';
   }
-  const cardHTML = (v) => '<div class="card"><span class="grp">' + esc(v.card.group) + '</span><h2>' + esc(v.card.name) + '</h2><p class="rule">' + esc(v.card.rule) + '</p>' +
-    '<svg class="paws" viewBox="0 0 40 40" aria-hidden="true">' + A.paw(14, 26, 9, '#F0C9B6', -20) + A.paw(28, 12, 7, '#F0C9B6', 15) + '</svg></div>';
+  const cardHTML = (v) => '<div class="card"><h2>' + esc(v.card.name) + '</h2></div>';
 
   /* ---------------------------------------------------------------- screens: each mounts once, then only updates */
   let S = null, raf = 0;
@@ -260,7 +258,7 @@
     botNames: ['Mochi', 'Biscuit', 'Pickles', 'Noodle', 'Waffles', 'Pudding', 'Tofu', 'Dumpling', 'Peanut', 'Nugget', 'Sushi'],
     chat: false,
     options: [
-      { key: 'target', label: 'Play to', values: [[10, '10 points'], [15, '15 points'], [20, '20 points']], def: 15 },
+      { key: 'length', label: 'Game length', values: [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']], def: 'standard' },
       { key: 'secs', label: 'Writing time', values: [[15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds']], def: 20 },
     ],
     create: (players, opts) => new C.Game(players, opts),
@@ -270,7 +268,7 @@
       '<p><b>Write.</b> Everyone gets 20 seconds to write as many answers as they dare.</p>' +
       '<p><b>Copycat!</b> Read the lists out. If any one of your answers matches an answer on anyone else’s list, you’re both copycats and score nothing this round. Otherwise every answer is a point.</p>' +
       '<p><b>Push your luck.</b> One more answer is one more point, and one more chance to be copied. The obvious answers are dangerous… unless everyone else is avoiding them too.</p>' +
-      '<p><b>Win.</b> First to 15 points wins. Matching forgives capitals, plurals and small typos. If an answer doesn’t fit the category, anyone can tap it to strike it out.</p>',
+      '<p><b>Win.</b> First to the target wins: 15 points with 3 players, one fewer for each extra player, down to 10 with 8. Matching forgives capitals, plurals and small typos. If an answer doesn’t fit the category, anyone can tap it to strike it out.</p>',
   });
 })();
 </script>

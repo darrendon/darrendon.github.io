@@ -45,7 +45,11 @@ const same = (c, a, b) => C.sameAnswer(C.keyOf(cat(c), a), C.keyOf(cat(c), b));
 /* 3. a scripted round: two players match, the third scores */
 (function () {
   let t = 0;
-  const g = new C.Game([{ name: 'A' }, { name: 'B' }, { name: 'C' }], { target: 10 }, { now: () => t });
+  const g = new C.Game([{ name: 'A' }, { name: 'B' }, { name: 'C' }], {}, { now: () => t });
+  check(g.target === 15, '3 players play to 15');
+  check(new C.Game(Array.from({ length: 8 }, () => ({ name: 'x' })), {}, { now: () => t }).target === 10, '8 players play to 10');
+  check(new C.Game(Array.from({ length: 5 }, () => ({ name: 'x' })), { length: 'quick' }, { now: () => t }).target === 8, 'a quick 5-player game plays to 8');
+  check(!('rule' in g.view(0).card) && !('group' in g.view(0).card), 'the card shows only the category');
   g.cat = cat('Birds'); g.botPlan = [null, null, null];
   t += C.RULES.readMs; g.botStep();
   check(g.phase === 'write', 'writing starts after the card is read');
@@ -71,7 +75,7 @@ for (let P = C.RULES.minPlayers; P <= C.RULES.maxPlayers; P++) {
   const games = Math.ceil(N / 6);
   for (let k = 0; k < games; k++) {
     let t = 0;
-    const g = new C.Game(Array.from({ length: P }, (_, i) => ({ name: 'Bot' + i, bot: true })), { target: 20 }, { now: () => t });
+    const g = new C.Game(Array.from({ length: P }, (_, i) => ({ name: 'Bot' + i, bot: true })), {}, { now: () => t });
     let r = 0;
     while (g.phase !== 'end' && r < 200) {
       t += 250; g.botStep();
