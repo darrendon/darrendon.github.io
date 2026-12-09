@@ -168,6 +168,26 @@ GAMES = [
            dict(q='Did the lost-and-found counter help the rules make sense?', type='scale', lo='Didn’t notice it', hi='Made it click'),
            dict(q='Which detail card was the best, or the worst?', type='text', rows=2),
            dict(q='What would you change?', type='text')]),
+  dict(slug='rad-libs', title='Rad Libs', cls='d-rad',
+       hook='A cooperative fill-in-the-blank party game. Everyone writes one word about a secret word without seeing the sentence it goes into, then the guesser reads the story out loud, saying “BEEP” wherever the secret word goes.',
+       card='Write one word about the secret word without seeing the sentence it fills. The guesser reads the story out loud and says “BEEP” for the secret.',
+       specs=[('Players', '3–6'), ('Time', '15–20 min'), ('Genre', 'Party · Word · Cooperative'), ('For fans of', 'Just One')],
+       now='Whether writing blind gives the guesser enough to go on, whether guessing early for an extra star makes the guesser’s choice tense, whether 3 clues (at 4 players) are enough, and which sentence cards get the biggest laughs.',
+       steps=[('Pick a number', 'One player is the guesser and picks a number from 1 to 6 on a word card they can’t see. Everyone else sees the secret word, like <b>volcano</b>.'),
+              ('Write blind', 'Each writer gets a sentence card face down and sees only its back: whether it’s the Opening, a Middle or the Ending, and the kind of word it needs: a noun, adjective, verb or adverb. Write one word that points at the secret word. With three players, each writer writes two cards.'),
+              ('Story time', 'The guesser flips the cards in order and reads the story out loud, saying “BEEP” wherever the secret word goes: “Nobody at the family reunion expected the BEEP to be so <b>grumpy</b>.”'),
+              ('Guess early for more', 'After any card, the guesser can guess once. Right with a card still face down is two stars, right after the whole story is one, and wrong is none. Read the rest of the story either way.'),
+              ('How rad were you?', 'The guesser moves one seat each round. After seven rounds, compare your stars with the scale: 14 is totally rad.')],
+       play=dict(modes=[('Host an online table', 'Three to six people, each on their own phone or computer, with a five-letter code. Get everyone on a call so the guesser can read the story out loud.')]),
+       fb=[dict(q='How much fun was it?', type='scale', lo='Not for me', hi='Loved it'),
+           dict(q='As the guesser, how often did the story give you enough to go on?', type='scale', lo='Never', hi='Every time'),
+           dict(q='Did guessing early for an extra star feel like a real choice?', type='choice', options=['Yes, every time', 'Sometimes', 'Not really']),
+           dict(q='Writing without seeing the sentence was…', type='choice', options=['The best part', 'Fine', 'Frustrating']),
+           dict(q='How funny were the stories?', type='scale', lo='Not really', hi='Crying laughing'),
+           dict(q='Which part of speech was hardest to write?', type='choice', options=['Noun', 'Adjective', 'Verb', 'Adverb']),
+           dict(q='Any sentence that killed, or one that should go?', type='text', rows=2),
+           dict(q='How many players, and how did that count feel?', type='text', rows=2),
+           dict(q='What would you change?', type='text')]),
   dict(slug='2-jibber-2-jabble', title='2 Jibber 2 Jabble', cls='d-jib',
        hook='The sequel to Jibber Jabble. Instead of spelling a clue one letter at a time, your team builds a question one word at a time.',
        card='One player guesses while everyone else builds a question one word at a time. Every question starts with Who, What, When, Where or Why and ends with “hmm?”',
@@ -246,7 +266,7 @@ FOOT = '''
 '''
 
 # every game named under "For fans of" links to its BoardGameGeek page
-BGG = {'Scattergories': 2381, 'Jibber Jabble': 438964, 'The Resistance': 41114, 'Hanabi': 98778, 'Telestrations': 46213, 'Bullseye': 423989}
+BGG = {'Scattergories': 2381, 'Jibber Jabble': 438964, 'The Resistance': 41114, 'Hanabi': 98778, 'Telestrations': 46213, 'Bullseye': 423989, 'Just One': 254640}
 def comps(v): return ' · '.join(f'<a href="https://boardgamegeek.com/boardgame/{BGG[n]}" target="_blank" rel="noopener">{e(n)}</a>' if n in BGG else e(n) for n in v.split(' · '))
 def specs_meta(g): return ''.join(f'<li>{e(v)}{" Players" if k == "Players" else ""}</li>' for k, v in g['specs'] if k in ('Players', 'Time', 'Genre'))
 def img(g, name, w=None): return f'/in-development/{g["slug"]}/img/{name}{("-" + str(w)) if w else ""}.webp'

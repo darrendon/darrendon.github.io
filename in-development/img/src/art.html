@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>In Development box art</title>
-<!-- Box fronts for the In Development games. ?g=slipstream|jibber|abducted|dayone|polar|mrmagpie|knead|copycat|lostfound
+<!-- Box fronts for the In Development games. ?g=slipstream|jibber|abducted|dayone|polar|mrmagpie|knead|copycat|lostfound|radlibs
      &view=scene (1600×1000: box on its own backdrop, for cards and page heroes) or &view=box (box front only, 900×900).
      Rendered to webp by shoot.py. -->
 <link rel="stylesheet" href="/assets/css/fonts.css">
@@ -241,6 +241,35 @@ A.lostfound = (() => {
     <div class="ttl" style="top:9%;font:900 10.6cqw/1 Archivo,sans-serif;color:#5A3A26;letter-spacing:.005em;text-transform:uppercase">Lost &amp; Found</div>
     <div class="ttl" style="top:23.2%;font:600 2.9cqw/1 Jost;letter-spacing:.24em;color:#B5452F;text-transform:uppercase">It’s like that one, but…</div>
     <div class="by" style="color:#FBEFD8;bottom:3.6%">by Darren Don</div>`,
+  };
+})();
+/* Rad Libs: three sentence-card backs, then the story they make, with the secret word bleeped out */
+A.radlibs = (() => {
+  const rays = Array.from({ length: 18 }, (_, i) => { const a0 = (i * 20) * Math.PI / 180, a1 = (i * 20 + 9) * Math.PI / 180, R = 90;
+    return `<path d="M50 50 L${50 + R * Math.cos(a0)} ${50 + R * Math.sin(a0)} L${50 + R * Math.cos(a1)} ${50 + R * Math.sin(a1)}Z" fill="#3A2C66" opacity=".55"/>`; }).join('');
+  const card = (x, rot, col, type, pos, ask, i) => `<g transform="rotate(${rot} ${x + 11.5} 46)">
+      <clipPath id="rl-c${i}"><rect x="${x}" y="34" width="23" height="22" rx="2.4"/></clipPath>
+      <rect x="${x}" y="35.4" width="23" height="22" rx="2.4" fill="#16111F" opacity=".45"/>
+      <rect x="${x}" y="34" width="23" height="22" rx="2.4" fill="${col}"/>
+      <circle cx="${x + 21}" cy="35.6" r="6" fill="#fff" opacity=".13" clip-path="url(#rl-c${i})"/>
+      <text x="${x + 2.4}" y="39" font-family="Archivo,sans-serif" font-weight="800" font-size="2" letter-spacing=".35" fill="#fff" opacity=".85">${type}</text>
+      <text x="${x + 2.2}" y="47" font-family="'Bagel Fat One',sans-serif" font-size="3.9" fill="#fff">${pos}</text>
+      <text x="${x + 2.4}" y="51.2" font-family="Jost,sans-serif" font-weight="500" font-size="2.1" fill="#fff" opacity=".92">${ask}</text></g>`;
+  return {
+    bg: 'radial-gradient(120% 90% at 40% 35%,#4A3A80,#1C1433)',
+    svg: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2A1F4D"/>${rays}
+      ${card(8.5, -5, '#2E9A6B', 'OPENING', 'Noun', 'A thing', 0)}${card(38.5, 0, '#E07A1F', 'MIDDLE', 'Adjective', 'What’s it like?', 1)}${card(68.5, 5, '#3E7CC4', 'ENDING', 'Verb', 'What does it do?', 2)}
+      <g><path d="M13 65 H87 Q90 65 90 68 V79 Q90 82 87 82 H30 L22 88 L23.5 82 H13 Q10 82 10 79 V68 Q10 65 13 65Z" fill="#FFF4E2"/>
+        <text x="15" y="75.4" font-family="Figtree,Jost,sans-serif" font-weight="600" font-size="4.6" fill="#241B33">The</text>
+        <g transform="rotate(-2 32 73.6)"><rect x="24.6" y="70.4" width="15.6" height="6.6" rx="1.2" fill="#16111F"/><text x="32.4" y="75.3" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="3.9" letter-spacing=".5" fill="#fff">BEEP</text></g>
+        <text x="42.4" y="75.4" font-family="Figtree,Jost,sans-serif" font-weight="600" font-size="4.6" fill="#241B33">was so</text>
+        <text x="59" y="75.4" font-family="Figtree,Jost,sans-serif" font-weight="800" font-size="4.6" fill="#E07A1F">grumpy</text>
+        <rect x="59" y="76.6" width="16.4" height=".7" rx=".35" fill="#E07A1F"/>
+        <text x="75.8" y="75.4" font-family="Figtree,Jost,sans-serif" font-weight="600" font-size="4.6" fill="#241B33">.</text></g>
+    </svg>
+    <div class="ttl" style="top:7%;font:400 16cqw/1 'Bagel Fat One',sans-serif;color:#FFD23F;text-shadow:.6cqw .6cqw 0 #E8417A">Rad Libs</div>
+    <div class="ttl" style="top:25.4%;font:600 2.9cqw/1 Jost;letter-spacing:.24em;color:#FFF4E2;text-transform:uppercase">Fill in the blanks. Guess the BEEP.</div>
+    <div class="by" style="color:#FFD23F;bottom:3.6%">by Darren Don</div>`,
   };
 })();
 const a = A[g];
