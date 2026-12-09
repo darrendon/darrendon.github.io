@@ -5,30 +5,31 @@
 
    One player is the customer (the Knower) and picks their lost item, in secret, from a word card of six.
    The other players are the clerks. A second word card is dealt and four of its words go up on the
-   counter as the first suspects. Each round:
-     1. The clerks fix the counter: every suspect must fit every clue so far, and all four must differ.
-        The clerk who owns an empty board writes a suspect; the customer says whether it fits.
-     2. The customer plays one clue card from a hand of five and fills in its blank. The clue must be true
-        of the lost item, true of at least one WRONG suspect on the counter and false for at least one.
-        A suspect that is the lost item (or a true synonym) never counts as the wrong one.
-     3. Suspects the clue is false for go back on the shelf; the clerks write new ones. The rest stay put.
-   After the last clue the clerks name one thing together. Name the lost item (or a true synonym) and
-   everyone wins; anything else and everyone loses. The clerks may also accuse early, once.
+   counter as the first finds. Each round:
+     1. The clerks fix the counter: every item on it must fit every detail so far, and all four must differ.
+        The clerk who owns an empty tag brings up something new; the customer says whether it fits.
+     2. The customer plays one detail card from a hand of five and fills in its blank. The detail must be true
+        of the lost item, true of at least one WRONG item on the counter and false for at least one.
+        An item that is the lost item (or a true synonym) never counts as the wrong one.
+     3. Items the detail is false for go back on the shelf; the clerks bring up new ones. The rest stay put.
+   After the last detail the clerks hand over one thing together. Hand over the lost item (or a true synonym)
+   and everyone wins; anything else and everyone loses. The clerks may also hand something over early, once.
+   In the code, a counter item is a slot, a detail is a clue, handing over is accusing and a customer's visit is a case.
 
    There is no clock and no score: it's all or nothing. Every tunable number is in RULES. */
 (function (root) {
   'use strict';
   const RULES = {
     minPlayers: 2, maxPlayers: 8,
-    rounds: 5,             // clues the customer gets to play (table option: 4, 5 or 6)
-    slots: 4,              // suspects on the counter
-    hand: 5,               // clue cards in the customer's hand; play one, draw one
+    rounds: 5,             // details the customer gets to give (table option: 4, 5 or 6)
+    slots: 4,              // items on the counter
+    hand: 5,               // detail cards in the customer's hand; play one, draw one
     redraws: 1,            // times a game the customer may throw back the whole hand for five new cards
-    maxWord: 32,           // longest suspect or accusation
-    maxFill: 40,           // longest fill-in for a clue's blank
+    maxWord: 32,           // longest item name
+    maxFill: 40,           // longest fill-in for a detail card's blank
   };
 
-  /* The 100 clue cards. Each names one property with a blank the customer fills in; any card works at any
+  /* The 100 detail cards. Each names one property with a blank the customer fills in; any card works at any
      point in the game, because the blank sets how sharp it is ("It's a kind of tool" or "...kitchen towel"). */
   const CLUES = [
     "It's mostly made of ___",
@@ -134,7 +135,7 @@
   ];
 
   /* The 50 word cards, six everyday things each: four objects, a food and an animal, nothing you can't touch,
-     no places, brands or names, no word twice. The customer's item comes from one card, the first suspects from another. */
+     no places, brands or names, no word twice. The customer's item comes from one card, the first items on the counter from another. */
   const WORD_CARDS = [
     "frying pan|pretzel|blanket|bath towel|rabbit|guitar",
     "wheelbarrow|milk|trophy|vacuum cleaner|fox|paintbrush",
@@ -223,7 +224,7 @@
   }
   const clean = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
   const fillClue = (prompt, fill) => prompt.replace('___', fill);
-  // one idea per clue: no "and", "or" or "not" in the blank
+  // one idea per detail: no "and", "or" or "not" in the blank
   // the blank names the lost item: the whole fill, one of its words, or (for a long item) the item inside it
   const namesItem = (fill, item) => sameWord(fill, item) || String(fill).split(/[^A-Za-z']+/).some((w) => w && sameWord(w, item)) || (norm(item).length >= 6 && norm(fill).includes(norm(item)));
   const joined = (fill) => /\b(and|or|not|nor|but)\b|&|\//i.test(fill);
@@ -259,7 +260,7 @@
       this.redrawsLeft = RULES.redraws;
       this.round = 1;               // the clue about to be played
       this.clues = [];              // {prompt, fill, text, kept: [words], shelved: [words]}
-      this.wrote = {};              // seat → how many suspects they've written (who writes next)
+      this.wrote = {};              // seat → how many items they've brought up (who brings up the next one)
       this.slots = [];
       const words = shuffle(WORD_CARDS[open], this.rng).slice(0, RULES.slots);
       for (let i = 0; i < RULES.slots; i++) this.slots.push({ word: words[i], owner: -1, status: 'ok', secret: false, dealt: true, survived: 0, note: null });
@@ -292,7 +293,7 @@
       const t = a.t;
 
       if (t === 'again') {
-        if (this.phase !== 'end') return no('The case isn’t closed yet.');
+        if (this.phase !== 'end') return no('This customer hasn’t gone home yet.');
         this.gameNo++;
         this.newCase((this.knower + 1) % this.N);
         return { ok: true };
@@ -310,8 +311,8 @@
       }
 
       if (t === 'propose') {
-        if (this.phase !== 'counter' && this.phase !== 'accuse') return no('You can’t accuse right now.');
-        if (isK) return no('The customer can’t guess their own item.');
+        if (this.phase !== 'counter' && this.phase !== 'accuse') return no('You can’t hand anything over right now.');
+        if (isK) return no('The customer can’t hand over their own item.');
         const w = clean(a.word, RULES.maxWord);
         if (!w) return no('Type what you think the customer lost.');
         this.proposal = { word: w, by: seat, agrees: [seat] };
@@ -319,7 +320,7 @@
         return { ok: true };
       }
       if (t === 'agree') {
-        if (!this.proposal) return no('Nobody has suggested an answer yet.');
+        if (!this.proposal) return no('Nobody has suggested anything yet.');
         if (isK) return no('The customer stays out of it.');
         if (a.word != null && clean(a.word, RULES.maxWord) !== this.proposal.word) return no('The suggestion changed. Take another look.');
         const k = this.proposal.agrees.indexOf(seat);
@@ -332,30 +333,30 @@
         if (t === 'write') {
           const sl = this.slots[a.slot | 0];
           if (!sl) return no('No such board.');
-          if (isK) return no('The customer can’t write suspects.');
+          if (isK) return no('The customer can’t bring things up to the counter.');
           if (sl.owner !== seat) return no('That board belongs to ' + this.players[sl.owner].name + '.');
-          if (sl.status === 'ok') return no('That suspect is already on the counter.');
+          if (sl.status === 'ok') return no('That item is already on the counter.');
           const w = clean(a.word, RULES.maxWord);
-          if (!w) return no('Write a suspect first.');
+          if (!w) return no('Write something first.');
           if (/\d/.test(w) && !/[a-z]/i.test(w)) return no('Write the name of a thing.');
           const dup = this.slots.find((o) => o !== sl && o.status !== 'empty' && sameWord(o.word, w));
-          if (dup) return no(dup.word + ' is already on the counter. Every suspect has to be different.');
+          if (dup) return no(dup.word + ' is already on the counter. Every item has to be different.');
           sl.word = w; sl.status = 'pending'; sl.secret = norm(w) === norm(this.secret); sl.dealt = false; sl.note = null;
           return { ok: true };
         }
         if (t === 'unwrite') {
           const sl = this.slots[a.slot | 0];
-          if (!sl || sl.owner !== seat || sl.status !== 'pending') return no('You can only take back a suspect the customer hasn’t checked yet.');
+          if (!sl || sl.owner !== seat || sl.status !== 'pending') return no('You can only take back an item the customer hasn’t checked yet.');
           sl.status = 'empty'; sl.word = ''; sl.secret = false;
           return { ok: true };
         }
         if (t === 'fit') {
-          if (!isK) return no('Only the customer says whether a suspect fits.');
+          if (!isK) return no('Only the customer says whether an item fits.');
           const sl = this.slots[a.slot | 0];
           if (!sl || sl.status !== 'pending') return no('That board has nothing to check.');
           if (a.ok) { sl.status = 'ok'; sl.note = null; }
           else {
-            if (sl.secret && a.why !== 'same') return no('That’s your item: it fits every clue.');
+            if (sl.secret && a.why !== 'same') return no('That’s your item: it fits every detail.');
             sl.note = { word: sl.word, why: a.why === 'same' ? 'same' : 'fit' };
             sl.status = 'empty'; sl.word = ''; sl.secret = false;
           }
@@ -366,13 +367,13 @@
           const sl = this.slots[a.slot | 0];
           if (!sl || sl.status === 'empty') return no('That board is empty.');
           if (norm(sl.word) === norm(this.secret)) return no('That one is your item word for word.');
-          if (!sl.secret && this.slots.some((o) => o !== sl && o.secret)) return no('Another suspect is already your item. Two suspects can’t both be it.');
+          if (!sl.secret && this.slots.some((o) => o !== sl && o.secret)) return no('Another item on the counter is already yours. Two can’t both be it.');
           sl.secret = !sl.secret;
           return { ok: true };
         }
         if (t === 'redraw') {
-          if (!isK) return no('Only the customer has clue cards.');
-          if (this.redrawsLeft <= 0) return no('You’ve already thrown back your hand this case.');
+          if (!isK) return no('Only the customer has detail cards.');
+          if (this.redrawsLeft <= 0) return no('You’ve already thrown back your hand for this customer.');
           this.redrawsLeft--;
           const old = this.hand; this.hand = [];
           for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
@@ -380,19 +381,19 @@
           return { ok: true };
         }
         if (t === 'clue') {
-          if (!isK) return no('Only the customer gives clues.');
-          if (!this.counterReady()) return no('Wait until all ' + RULES.slots + ' suspects are on the counter.');
+          if (!isK) return no('Only the customer describes the item.');
+          if (!this.counterReady()) return no('Wait until all ' + RULES.slots + ' items are on the counter.');
           const card = a.card | 0;
           if (!this.hand.includes(card)) return no('That card isn’t in your hand.');
           const fill = clean(a.fill, RULES.maxFill);
           if (!fill) return no('Fill in the blank.');
-          if (joined(fill)) return no('One idea per clue: no “and”, “or” or “not” in the blank.');
+          if (joined(fill)) return no('One idea per detail: no “and”, “or” or “not” in the blank.');
           if (namesItem(fill, this.secret)) return no('You can’t name your own item.');
           const keep = new Set((a.keep || []).map((x) => x | 0).filter((x) => x >= 0 && x < this.slots.length));
-          for (let i = 0; i < this.slots.length; i++) if (this.slots[i].secret && !keep.has(i)) return no(this.slots[i].word + ' is your item, so the clue is true of it. It stays.');
+          for (let i = 0; i < this.slots.length; i++) if (this.slots[i].secret && !keep.has(i)) return no(this.slots[i].word + ' is your item, so the detail is true of it. It stays.');
           const wrongKept = [...keep].filter((i) => !this.slots[i].secret);
-          if (!wrongKept.length) return no('The clue has to be true of at least one wrong suspect on the counter.' + (this.slots.some((s) => s.secret) ? ' Your own item doesn’t count.' : ''));
-          if (keep.size >= this.slots.length) return no('The clue has to be false for at least one suspect. Send something back to the shelf.');
+          if (!wrongKept.length) return no('The detail has to be true of at least one wrong item on the counter.' + (this.slots.some((s) => s.secret) ? ' Your own item doesn’t count.' : ''));
+          if (keep.size >= this.slots.length) return no('The detail has to be false for at least one item. Send something back to the shelf.');
           const prompt = CLUES[card];
           const kept = [], shelved = [];
           this.slots.forEach((sl, i) => {
@@ -406,17 +407,17 @@
           else { this.round++; this.assignOwners(false); }
           return { ok: true };
         }
-        return no(isK ? 'Check the new suspects, then give a clue.' : 'Write a suspect on your empty board, or suggest an answer.');
+        return no(isK ? 'Check the new items, then describe yours.' : 'Bring something up to your empty tag, or suggest what to hand over.');
       }
 
       if (this.phase === 'judge') {
-        if (t !== 'judge') return no(isK ? 'Is it your item?' : 'The customer is deciding.');
+        if (t !== 'judge') return no(isK ? 'Is it your item?' : 'The customer is taking a look.');
         if (!isK) return no('Only the customer knows.');
         this.finish(!!a.ok, 'judged');
         return { ok: true };
       }
-      if (this.phase === 'accuse') return no(isK ? 'The clerks are deciding on their answer.' : 'No more clues. Agree on your answer.');
-      return no('The case is closed.');
+      if (this.phase === 'accuse') return no(isK ? 'The clerks are deciding what to hand over.' : 'No more details. Agree on what to hand over.');
+      return no('This customer has gone home.');
     }
 
     // everyone behind the counter has agreed: put it to the customer
