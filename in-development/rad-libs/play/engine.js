@@ -5,14 +5,15 @@
    (assets/js/dev-table.js) and in node for sim.js.
 
    Each round:
-     1. The guesser picks a number from 1 to 6 on a word card they can't see. Everyone else sees the word.
+     1. The guesser picks a number from 1 to 6 on a word card they can't see; each number is a category
+        (CATEGORIES), so they know what kind of thing it is. Everyone else sees the word.
      2. A story card comes up face down: a title and five lines, each line with one blank. Its back lists
         only the blanks ("1 Adjective · 2 Noun · …"). Lines 2 and 4 can be skipped and the story still makes
         sense, so a round uses 5, 4 or 3 lines, one for every clue: with 5 clues all of them, with 4 all but
         line 4, with 3 only lines 1, 3 and 5. The lines are dealt clockwise from the guesser; each writer
         writes one word about the secret word for each of theirs. With 3 players each writer takes two.
-     3. The guesser reads the title, then one line at a time. After any line they may guess: right with a
-        line still unread is 2 stars, right after the last line is 1, wrong is 0.
+     3. The guesser reads the title, then the story one line at a time, and only then guesses, once: right
+        is a star.
    Seven rounds; the table compares its stars with the scale in RANKS. A guess that isn't spelled like the
    secret word goes to the writers, who say whether it's the same thing. Every tunable number is in RULES.
    Bots write from CLUES (a short word list for every secret word) and guess by scoring every secret word
@@ -22,19 +23,16 @@
   const RULES = {
     minPlayers: 3, maxPlayers: 6,
     rounds: 7,             // rounds in a game; the guesser moves one seat left each round
-    early: 2,              // stars for a right guess with at least one card still face down
-    late: 1,               // stars for a right guess after every card is face up
+    star: 1,               // stars for a right guess (made after the whole story is read)
     cluesPerWriter: (n) => (n === 3 ? 2 : 1),   // 3 players: each writer writes two lines
     skippable: [3, 1],     // with fewer than 5 clues, drop line 4 first, then line 2 (0-based 3 and 1)
     maxWord: 24,           // longest word a writer can write
     maxGuess: 32,          // longest guess
     // bots
-    vague: 0.25,           // chance a bot writer writes a vaguer word (from VAGUE) instead of one from its clue list
-    boldMin: 0.5, boldMax: 1.3,   // a bot guesser guesses early once its best word scores at least this (drawn each round)
-    lead: 0.3,             // …and leads the next-best word by this much
+    recall: 0.4,           // chance a bot guesser makes the link from one of the story's words to its secret words
   };
-  // the scale in the rulebook, out of rounds × early stars
-  const RANKS = [[14, 'Totally rad!'], [11, 'Radical'], [8, 'Pretty rad'], [4, 'Kinda rad'], [0, 'Not very rad']];
+  // the scale in the rulebook, out of 7 stars
+  const RANKS = [[7, 'Totally rad!'], [6, 'Radical'], [4, 'Pretty rad'], [2, 'Kinda rad'], [0, 'Not very rad']];
   const POS = {
     noun: { label: 'Noun', ask: 'A thing' },
     adjective: { label: 'Adjective', ask: 'What’s it like?' },
@@ -263,64 +261,66 @@ d|The book became a bestseller, and the ★ now signs copies ___.
     else { const [p, text] = l.split('|'); STORIES[STORIES.length - 1].lines.push({ pos: POS_OF[p], text }); }
   }
 
-  /* The 50 secret word cards. Each mixes an animal, a person, a food, an object, a place or thing in nature,
-     and a wild card, in a different order on every card, so the number you pick says nothing about the word. */
+  /* The 50 secret word cards. Each lists six words in the same six categories, in the same order, so the
+     guesser chooses a category when they choose a number: 1 an animal, 2 a person, 3 a food, 4 an object,
+     5 out and about (a place, a ride or something in nature), 6 a wild card. */
+  const CATEGORIES = ['Animal', 'Person', 'Food', 'Object', 'Out & about', 'Wild card'];
   const WORD_CARDS = [
     "penguin|ninja|onion|wig|desert island|sneeze",
-    "babysitter|coconut|sunglasses|cave|hiccup|giraffe",
-    "lemon|high heel|swamp|tattoo|octopus|mail carrier",
-    "bowling ball|mountain|mustache|raccoon|referee|cheese",
-    "campfire|belly button|flamingo|chef|broccoli|garden hose",
-    "eyebrow|kangaroo|lumberjack|bagel|snow globe|lightning bolt",
+    "giraffe|babysitter|coconut|sunglasses|cave|hiccup",
+    "octopus|mail carrier|lemon|high heel|swamp|tattoo",
+    "raccoon|referee|cheese|bowling ball|mountain|mustache",
+    "flamingo|chef|broccoli|garden hose|campfire|belly button",
+    "kangaroo|lumberjack|bagel|snow globe|lightning bolt|eyebrow",
     "hamster|ballerina|garlic|pillow|volcano|toenail",
-    "vampire|chili pepper|toilet|tornado|nightmare|shark",
-    "popsicle|shopping cart|iceberg|magic carpet|pigeon|zombie",
-    "wheelbarrow|rainbow|crystal ball|sloth|wizard|fortune cookie",
-    "cactus|disco ball|llama|clown|cotton candy|hot tub",
-    "parade|porcupine|surgeon|jelly bean|treadmill|snowman",
+    "shark|vampire|chili pepper|toilet|tornado|nightmare",
+    "pigeon|zombie|popsicle|shopping cart|iceberg|magic carpet",
+    "sloth|wizard|fortune cookie|wheelbarrow|rainbow|crystal ball",
+    "llama|clown|cotton candy|hot tub|cactus|disco ball",
+    "porcupine|surgeon|jelly bean|treadmill|snowman|parade",
     "peacock|substitute teacher|egg|lava lamp|waterfall|fireworks",
-    "DJ|avocado|fire extinguisher|moon|piggy bank|goldfish",
-    "potato|smoke detector|sun|report card|gorilla|bodybuilder",
-    "remote control|cloud|parking ticket|skunk|detective|gingerbread house",
-    "lighthouse|traffic cone|camel|mermaid|turkey|piñata",
-    "stop sign|owl|knight|soup|toaster|castle",
+    "goldfish|DJ|avocado|fire extinguisher|moon|piggy bank",
+    "gorilla|bodybuilder|potato|smoke detector|sun|report card",
+    "skunk|detective|gingerbread house|remote control|cloud|parking ticket",
+    "camel|mermaid|turkey|piñata|lighthouse|traffic cone",
+    "owl|knight|soup|toaster|castle|stop sign",
     "lobster|scuba diver|sandwich|vacuum|igloo|mailbox",
-    "auctioneer|cereal|umbrella|haunted house|vending machine|squirrel",
-    "bacon|toothbrush|roller coaster|karaoke machine|hippo|toddler",
-    "trampoline|submarine|metal detector|chameleon|grandpa|peanut butter",
-    "hot air balloon|jigsaw puzzle|rooster|bride|smoothie|refrigerator",
-    "rubber band|jellyfish|cheerleader|bubble gum|alarm clock|rocket",
+    "squirrel|auctioneer|cereal|umbrella|haunted house|vending machine",
+    "hippo|toddler|bacon|toothbrush|roller coaster|karaoke machine",
+    "chameleon|grandpa|peanut butter|trampoline|submarine|metal detector",
+    "rooster|bride|smoothie|refrigerator|hot air balloon|jigsaw puzzle",
+    "jellyfish|cheerleader|bubble gum|alarm clock|rocket|rubber band",
     "beaver|janitor|nachos|rubber duck|school bus|paper airplane",
-    "weather reporter|pie|lawn mower|ice cream truck|sock puppet|koala",
-    "mushroom|ceiling fan|helicopter|teddy bear|mosquito|butler",
-    "bathtub|tractor|yo-yo|panda|pilot|carrot",
-    "sailboat|whoopee cushion|walrus|ghost|wedding cake|couch",
-    "boomerang|bulldog|robot|pizza|microwave|monster truck",
+    "koala|weather reporter|pie|lawn mower|ice cream truck|sock puppet",
+    "mosquito|butler|mushroom|ceiling fan|helicopter|teddy bear",
+    "panda|pilot|carrot|bathtub|tractor|yo-yo",
+    "walrus|ghost|wedding cake|couch|sailboat|whoopee cushion",
+    "bulldog|robot|pizza|microwave|monster truck|boomerang",
     "snail|alien|taco|blender|garbage truck|pogo stick",
-    "tooth fairy|pancake|flashlight|tree house|water balloon|eagle",
-    "popcorn|backpack|swimming pool|snowball|zebra|sumo wrestler",
-    "sock|bowling alley|sandbox|turtle|yoga instructor|watermelon",
-    "car wash|swing set|bat|barista|burrito|mirror",
-    "hula hoop|moose|beekeeper|spaghetti|candle|elevator",
+    "eagle|tooth fairy|pancake|flashlight|tree house|water balloon",
+    "zebra|sumo wrestler|popcorn|backpack|swimming pool|snowball",
+    "turtle|yoga instructor|watermelon|sock|bowling alley|sandbox",
+    "bat|barista|burrito|mirror|car wash|swing set",
+    "moose|beekeeper|spaghetti|candle|elevator|hula hoop",
     "parrot|umpire|pickle|hammer|escalator|jack-in-the-box",
-    "caveman|donut|ladder|Ferris wheel|pinball machine|crab",
-    "hot dog|scissors|carousel|gumball machine|ostrich|opera singer",
-    "stapler|sandcastle|bubble bath|poodle|goalie|marshmallow",
-    "scarecrow|wrecking ball|rattlesnake|lifeguard|banana|piano",
-    "birdhouse|dolphin|dentist|lasagna|bicycle|pumpkin",
+    "crab|caveman|donut|ladder|Ferris wheel|pinball machine",
+    "ostrich|opera singer|hot dog|scissors|carousel|gumball machine",
+    "poodle|goalie|marshmallow|stapler|sandcastle|bubble bath",
+    "rattlesnake|lifeguard|banana|piano|scarecrow|wrecking ball",
+    "dolphin|dentist|lasagna|bicycle|pumpkin|birdhouse",
     "ladybug|pirate|pretzel|skateboard|sunflower|slot machine",
-    "astronaut|cupcake|balloon|tumbleweed|crossword puzzle|bear",
-    "sushi|kite|glacier|baby tooth|toad|mime",
-    "telescope|geyser|trophy|pelican|magician|waffle",
-    "quicksand|treasure chest|mule|firefighter|meatball|typewriter",
-    "time machine|unicorn|plumber|burger|guitar|thunderstorm",
+    "bear|astronaut|cupcake|balloon|tumbleweed|crossword puzzle",
+    "toad|mime|sushi|kite|glacier|baby tooth",
+    "pelican|magician|waffle|telescope|geyser|trophy",
+    "mule|firefighter|meatball|typewriter|quicksand|treasure chest",
+    "unicorn|plumber|burger|guitar|thunderstorm|time machine",
     "dragon|librarian|corn dog|drum|earthquake|birthday party",
-    "cowboy|ice cream cone|crown|comet|wedding|dinosaur",
+    "dinosaur|cowboy|ice cream cone|crown|comet|wedding",
   ].map((c) => c.split('|'));
 
 
   /* What the bots know: for every secret word, three nouns, adjectives, verbs and adverbs that point at it.
-     Bot writers pick from these (now and then a vaguer word from VAGUE instead), and the bot guesser scores
+     Bot writers pick the one of these that points at the fewest secret words, and the bot guesser scores
      every secret word by how many of the story's words it knows for it, counting a word that fits many
      secret words for less. A few words here are refused for their own secret word (rain for rainbow) and
      bots skip those. */
@@ -803,14 +803,14 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       if (this.phase === 'story') {
         if (!isG) return no(t === 'guess' ? 'Only the guesser guesses.' : 'The guesser is reading the story.');
         if (t === 'flip') {
-          if (this.flipped >= this.slots.length) return no('Every card is face up. Make your guess.');
+          if (this.flipped >= this.slots.length) return no('That’s the whole story. Make your guess.');
           this.flipped++; return { ok: true };
         }
         if (t === 'guess') {
-          if (!this.flipped) return no('Flip the first card before you guess.');
+          if (this.flipped < this.slots.length) return no('Read the whole story before you guess.');
           const g = clean(a.word, RULES.maxGuess);
           if (!g) return no('Type your guess.');
-          this.guess = { word: g, early: this.flipped < this.slots.length, at: this.flipped };
+          this.guess = { word: g };
           if (sameWord(g, this.secret)) this.finish(true, 'exact');
           else this.phase = 'judge';
           return { ok: true };
@@ -831,15 +831,15 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       return no('This game is over.');
     }
     finish(win, how) {
-      const got = win ? (this.guess.early ? RULES.early : RULES.late) : 0;
+      const got = win ? RULES.star : 0;
       this.stars += got;
       this.flipped = this.slots.length;               // the rest of the story is read out either way
       this.result = { win, how, stars: got };
-      this.history.push({ round: this.round, guesser: this.guesser, secret: this.secret, guess: this.guess.word, at: this.guess.at, of: this.slots.length, stars: got });
+      this.history.push({ round: this.round, guesser: this.guesser, secret: this.secret, category: CATEGORIES[this.pick], guess: this.guess.word, stars: got });
       this.phase = 'result';
     }
-    maxStars() { return RULES.rounds * RULES.early; }
-    rank() { return RANKS.find(([min]) => this.stars >= min * this.maxStars() / 14)[1]; }
+    maxStars() { return RULES.rounds * RULES.star; }
+    rank() { return RANKS.find(([min]) => this.stars >= min)[1]; }
 
     /* ---------------------------------------------------------------- bots
        One move per step so people can follow: a bot guesser picks a number and reads one card at a time; bot
@@ -854,13 +854,14 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       }
       if (this.phase === 'story') {
         if (!bot(g)) return false;
-        if (!this.flipped) { this.bold = RULES.boldMin + this.rng() * (RULES.boldMax - RULES.boldMin); return this.act(g, { t: 'flip' }).ok; }
-        const left = this.slots.length - this.flipped, ranked = scoreSecrets(this.slots.slice(0, this.flipped).map((s) => s.word));
-        const top = ranked[0], next = ranked[1];
-        if (left && !(top.s >= this.bold && top.s - next.s >= RULES.lead)) return this.act(g, { t: 'flip' }).ok;
-        const best = ranked.filter((r) => r.s === top.s && top.s > 0);
-        const word = best.length ? best[Math.floor(this.rng() * best.length)].w : ranked[Math.floor(this.rng() * ranked.length)].w;
-        return this.act(g, { t: 'guess', word }).ok;
+        if (this.flipped < this.slots.length) return this.act(g, { t: 'flip' }).ok;
+        // like a person, the bot doesn't make every link: it misses some of the story's words, and it guesses
+        // only within the category its number gave it
+        const heard = this.slots.map((s) => s.word).filter(() => this.rng() < RULES.recall);
+        const ranked = scoreSecrets(heard).filter((r) => WORD_CARDS.some((c) => c[this.pick] === r.w));
+        const best = ranked.filter((r) => r.s === ranked[0].s && r.s > 0);
+        const pool = best.length ? best : ranked;
+        return this.act(g, { t: 'guess', word: pool[Math.floor(this.rng() * pool.length)].w }).ok;
       }
       if (this.phase === 'judge') {
         const judges = this.writers();
@@ -872,17 +873,19 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       if (this.phase === 'result') return this.act(g, { t: 'next' }).ok;
       return false;
     }
-    // a bot writer's word for card k: one from its clue list for the secret word, or now and then a vaguer one
+    // a bot writer's word for card k: of its clue words for the secret word, the one that points at the fewest secret words
     botWord(k) {
       const pos = STORIES[this.story].lines[this.slots[k].line].pos, used = this.slots.map((s) => s.word).filter(Boolean);
       const fine = (w) => !wordWhy(w, this.secret) && !used.some((u) => related(u, w));
-      const pick = (list) => { const ok = list.filter(fine); return ok.length ? ok[Math.floor(this.rng() * ok.length)] : null; };
-      const mine = (CLUES[this.secret] || {})[pos] || [];
-      return (this.rng() < RULES.vague ? pick(VAGUE[pos]) : null) || pick(mine) || pick(VAGUE[pos]) || pick(Object.values(VAGUE).flat()) || 'thing';
+      const mine = ((CLUES[this.secret] || {})[pos] || []).filter(fine).map((w) => ({ w, n: pointsAt(w).size + this.rng() * 0.5 }));
+      if (mine.length) return mine.sort((a, b) => a.n - b.n)[0].w;
+      const other = Object.values(CLUES[this.secret] || {}).flat().filter(fine);    // nothing left in its part of speech
+      const pool = VAGUE[pos].filter(fine);
+      return pool.length ? pool[Math.floor(this.rng() * pool.length)] : other[0] || 'thing';
     }
     botDelay() {
       const p = this.phase;
-      if (p === 'story') return 2600;      // time to read the card that was just flipped
+      if (p === 'story') return 2600;      // time to read the line that was just turned over
       if (p === 'write') return 700;
       if (p === 'result') return 3000;
       return 1300;
@@ -895,7 +898,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
         seat, phase: this.phase, players: this.players, guesser: this.guesser, isGuesser: isG, writers: this.writers(),
         round: this.round, rounds: RULES.rounds, stars: this.stars, maxStars: this.maxStars(), gameNo: this.gameNo,
         flipped: this.flipped, guess: this.guess, result: this.result, history: this.history.slice(),
-        rank: this.phase === 'over' ? this.rank() : null, ranks: RANKS, early: RULES.early, late: RULES.late,
+        rank: this.phase === 'over' ? this.rank() : null, ranks: RANKS, categories: CATEGORIES, category: this.pick == null ? null : CATEGORIES[this.pick],
         maxWord: RULES.maxWord, maxGuess: RULES.maxGuess, cardNo: this.card + 1, pick: this.pick,
       };
       if (!isG || open) { v.secret = this.secret; v.card = WORD_CARDS[this.card].slice(); }
@@ -912,7 +915,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     }
   }
 
-  const api = { Game, RULES, RANKS, POS, STORIES, WORD_CARDS, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
+  const api = { Game, RULES, RANKS, POS, STORIES, WORD_CARDS, CATEGORIES, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RadLibs = api;
 })(typeof window !== 'undefined' ? window : globalThis);

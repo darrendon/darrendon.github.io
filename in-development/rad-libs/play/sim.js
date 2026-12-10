@@ -16,6 +16,8 @@ assert(new Set(D.STORIES.map((st) => st.title)).size === 35, 'no story twice');
 const all = D.WORD_CARDS.flat();
 assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 6), '50 cards of six');
 assert(new Set(all.map(D.norm)).size === 300, 'no secret word twice');
+const slot = (k) => new Set(D.WORD_CARDS.map((c) => c[k]));
+assert(['penguin', 'goalie', 'pizza', 'toaster', 'volcano', 'trophy'].every((w, k) => slot(k).has(w)), 'every card lists its words in category order');
 
 // the word rules
 const ok = [['lava', 'volcano'], ['grumpy', 'volcano'], ['explode', 'volcano'], ['explosively', 'volcano'], ['bowl', 'owl'], ['icy', 'iceberg'], ['save', 'goalie'], ['sticky', 'jelly bean']];
@@ -25,7 +27,7 @@ for (const [w, s] of bad) assert(D.wordWhy(w, s), 'should be refused: ' + w + ' 
 assert(D.sameWord('Penguins', 'penguin') && D.sameWord('the volcano', 'volcano') && D.sameWord('volcanoe', 'volcano') && !D.sameWord('shark', 'snail'), 'guess matching');
 
 const WORDS = ['grumpy', 'loudly', 'erupt', 'lava', 'sparkly', 'quickly', 'swim', 'fish', 'sticky', 'sing', 'shiny', 'happily'];
-let games = 0, rounds = 0, refused = 0, early = 0, late = 0, misses = 0, judged = 0;
+let games = 0, rounds = 0, refused = 0, hits = 0, misses = 0, judged = 0;
 const dist = {};
 for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
   let game = null, seen = new Set();
@@ -44,7 +46,10 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       }
       if (game.phase === 'pick') {
         assert(!game.act(W[0], { t: 'pick', i: 0 }).ok, 'a writer picked the number');
-        assert(r(gs, { t: 'pick', i: Math.floor(Math.random() * 6) }).ok, 'pick');
+        const i = Math.floor(Math.random() * 6);
+        assert(game.view(gs).categories[i] && game.view(gs).card === undefined, 'the guesser sees the categories, not the words');
+        assert(r(gs, { t: 'pick', i }).ok, 'pick');
+        assert(game.view(gs).category === D.CATEGORIES[i] && game.secret === D.WORD_CARDS[game.card][i], 'the number is the category');
         const K = (n - 1) * (n === 3 ? 2 : 1), lines = game.slots.map((s) => s.line);
         assert(game.slots.length === K, 'dealt ' + game.slots.length + ' lines at ' + n + ' players');
         assert(JSON.stringify(lines) === JSON.stringify({ 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] }[K]), 'lines ' + lines + ' for ' + K + ' clues');
@@ -62,25 +67,24 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         if (Math.random() < 0.1 && open.length > 1) { game.act(s.writer, { t: 'write', slot: k, word: 'lava' }); assert(r(s.writer, { t: 'unwrite', slot: k }).ok && !game.slots[k].word, 'take it back'); }
         else { let w = pick(WORDS); while (D.wordWhy(w, game.secret)) w = pick(WORDS); assert(r(s.writer, { t: 'write', slot: k, word: w }).ok, 'write'); }
       } else if (game.phase === 'story') {
-        if (!game.flipped) { assert(!game.act(gs, { t: 'guess', word: game.secret }).ok, 'guessed before a card was up'); assert(r(gs, { t: 'flip' }).ok, 'flip'); continue; }
         assert(!game.act(W[0], { t: 'flip' }).ok, 'a writer flipped');
-        if (game.flipped < game.slots.length && Math.random() < 0.6) { r(gs, { t: 'flip' }); continue; }
+        if (game.flipped < game.slots.length) { assert(!game.act(gs, { t: 'guess', word: game.secret }).ok, 'guessed before the whole story was read'); assert(r(gs, { t: 'flip' }).ok, 'flip'); continue; }
+        assert(!game.act(gs, { t: 'flip' }).ok, 'flipped past the end');
         const right = Math.random() < 0.6, fuzzy = Math.random() < 0.3;
         const word = right ? (fuzzy ? game.secret + 's' : game.secret.toUpperCase()) : pick(WORDS.concat(['no idea']));
-        const wasEarly = game.flipped < game.slots.length, before = game.stars;
+        const before = game.stars;
         assert(r(gs, { t: 'guess', word }).ok, 'guess');
         if (game.phase === 'judge') {
           judged++;
           assert(!game.act(gs, { t: 'judge', ok: true }).ok, 'the guesser judged their own guess');
           const yes = Math.random() < 0.3; assert(r(pick(W), { t: 'judge', ok: yes }).ok, 'judge');
-          assert(game.stars - before === (yes ? (wasEarly ? 2 : 1) : 0), 'stars after judging');
-          yes ? (wasEarly ? early++ : late++) : misses++;
+          assert(game.stars - before === (yes ? D.RULES.star : 0), 'stars after judging');
+          yes ? hits++ : misses++;
         } else {
           assert(right, 'a wrong guess matched: ' + word + ' / ' + game.secret);
-          assert(game.stars - before === (wasEarly ? D.RULES.early : D.RULES.late), 'stars');
-          wasEarly ? early++ : late++;
+          assert(game.stars - before === D.RULES.star, 'stars'); hits++;
         }
-        assert(game.phase === 'result' && game.flipped === game.slots.length, 'the whole story goes face up');
+        assert(game.phase === 'result', 'the round is over');
       } else if (game.phase === 'judge') {        // a stray guess from the random moves above
         assert(r(pick(W), { t: 'judge', ok: false }).ok && game.result.stars === 0, 'judge a stray guess'); misses++;
       } else if (game.phase === 'result') {
@@ -97,13 +101,13 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
     games++;
   }
 }
-console.log('ok:', games, 'games,', rounds, 'rounds |', early, 'early,', late, 'late,', misses, 'misses,', judged, 'judged |', refused, 'refused moves |', JSON.stringify(dist));
+console.log('ok:', games, 'games,', rounds, 'rounds |', hits, 'right,', misses, 'wrong,', judged, 'judged |', refused, 'refused moves |', JSON.stringify(dist));
 
 // Bot tables: every seat a bot, played through botStep alone. Prints how the bots score at each player count.
 const B = +process.argv[3] || 2000;
 for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
-  let stars = 0, early = 0, late = 0, miss = 0, upAt = 0, vague = 0, written = 0;
-  const ranks = {};
+  let stars = 0, right = 0, wrong = 0;
+  const ranks = {}, byCat = {};
   for (let g = 0; g < B; g++) {
     const game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'B' + i, bot: true })), {});
     let steps = 0;
@@ -113,12 +117,12 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       assert(game.botStep(), 'no bot moved in ' + before);
       if (before !== 'result' && game.phase === 'result') {
         const h = game.history[game.history.length - 1];
-        upAt += h.at / h.of; h.stars === 2 ? early++ : h.stars === 1 ? late++ : miss++;
-        for (const s of game.slots) { written++; if (D.VAGUE[D.STORIES[game.story].lines[s.line].pos].includes(s.word)) vague++; assert(!D.wordWhy(s.word, game.secret), 'a bot wrote an illegal word: ' + s.word + ' for ' + game.secret); }
+        h.stars ? right++ : wrong++;
+        const c = (byCat[h.category] = byCat[h.category] || [0, 0]); c[0] += h.stars; c[1]++;
+        for (const s of game.slots) assert(!D.wordWhy(s.word, game.secret), 'a bot wrote an illegal word: ' + s.word + ' for ' + game.secret);
       }
     }
     stars += game.stars; ranks[game.view(0).rank] = (ranks[game.view(0).rank] || 0) + 1;
   }
-  const R = early + late + miss;
-  console.log(n + 'p bots: avg ' + (stars / B).toFixed(1) + '/14 stars | early ' + (100 * early / R).toFixed(0) + '%, late ' + (100 * late / R).toFixed(0) + '%, miss ' + (100 * miss / R).toFixed(0) + '% | guessed after ' + (100 * upAt / R).toFixed(0) + '% of the story | vague words ' + (100 * vague / written).toFixed(0) + '% | ' + JSON.stringify(ranks));
+  console.log(n + 'p bots: avg ' + (stars / B).toFixed(1) + '/7 stars | right ' + (100 * right / (right + wrong)).toFixed(0) + '% | by category ' + Object.entries(byCat).map(([k, [a, b]]) => k + ' ' + (100 * a / b).toFixed(0) + '%').join(', ') + ' | ' + JSON.stringify(ranks));
 }
