@@ -157,6 +157,7 @@
 <script src="/assets/js/tabletop.js?v=bbd86e78"></script>
 <script src="/assets/js/dev-table.js?v=7761d226"></script>
 <script src="items.js"></script>
+<script src="lexicon.js"></script>
 <script src="bot.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -391,7 +392,7 @@
     id: 'lost-and-found', title: 'Lost & Found', blurb: '2–8 players · 15–20 minutes · bots or online tables', mast,
     minPlayers: D.RULES.minPlayers, maxPlayers: D.RULES.maxPlayers, defaultPlayers: 5,
     chat: true, botNames: ['Lost Larry', 'Clerk Kit', 'Missy', 'Tag', 'Dusty', 'Shelby', 'Penny', 'Bin'],
-    botNote: 'Bots only know the things on the picture cards, so bring those up when a bot is the customer. Pick who’s the customer each round: you or a bot.',
+    botNote: 'Each round you choose who’s the customer: you or a bot. Bots know about 5,000 everyday things and read plain details best (“kitchen”, “metal”, “bigger than a dog”).',
     options: [{ key: 'rounds', label: 'Details per customer', values: [[4, '4 (hard)'], [5, '5'], [6, '6 (easy)']], def: 5 }],
     create: (players, opts) => new D.Game(players, opts),
     render,
@@ -401,7 +402,7 @@
       '<p><b>“It’s like that one.”</b> The customer plays one detail card, fills in its blank, and points at a wrong item on the counter the detail is also true of: “It’s like the <u>jacket</u>: it’s mostly made of <u>fabric</u>.” They can’t point at their own item, so a detail can only get as specific as the clerks’ finds are close. Then each clerk decides whether the item on their tag still fits. What doesn’t goes back on the shelf.</p>' +
       '<p><b>Is this yours?</b> After the last detail, the clerks agree on one thing to hand over. Name the lost item (any fair name for the picture counts) and everyone wins. You can hand something over early, but only once.</p>' +
       '<p><b>Undo.</b> Made a mistake? “Undo my last move” takes back your own last move, as long as nobody else has moved since.</p>' +
-      '<p><b>Bots.</b> Play against bots or fill empty seats with them. Each round you choose who’s the customer. Bots only know the things on the picture cards. The pictures are emoji for now.</p>',
+      '<p><b>Bots.</b> Play against bots or fill empty seats with them. Each round you choose who’s the customer. The bots know about 5,000 everyday things and a thesaurus of ways to say them, so write what you’d write for a person. When the details run out, a bot clerk suggests what to hand over; agree, or suggest something else and the bots will go along. The pictures are emoji for now.</p>',
   });
 })();
 </script>

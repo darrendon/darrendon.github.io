@@ -212,6 +212,16 @@ const size = JSON.stringify(g8.view(0)).length;
 }
 // everything the bots know: every card's fill is one idea and the bots never name the lost item
 // then all-bot tables: how often the item gets returned, and how often the customer runs out of true things to say
+// the bots' reading: words people write, and details the way people phrase them
+{
+  const B = D.Bot, is = (w, name) => assert((B.findThing(w) || {}).name === name, w + ' should be read as ' + name + ', got ' + (B.findThing(w) || {}).name);
+  assert(B.known > 4000, 'the bots know a few thousand things');
+  is('wash rag', 'washcloth'); is('coffee mug', 'coffee mug'); is('an old boot', 'boot'); is('hampster', 'hamster'); is('sneakers', 'sneaker'); is('kitchen sink', 'sink'); is('Teddy', 'teddy bear');
+  assert(B.findThing('zzzq') === null, 'nonsense is nobody');
+  const r = require('./read-test.js')();
+  assert(r.ok >= r.total - 6, 'the bots misread too many details:\n' + r.miss.join('\n'));
+  var READ = r.ok + ' of ' + r.total + ' test details read right';
+}
 const BOTN = +process.argv[3] || 3000, U = new Set(Object.values(D.Bot.U));
 const botLines = [];
 for (const n of [2, 3, 4, 6, 8]) {
@@ -221,10 +231,20 @@ for (const n of [2, 3, 4, 6, 8]) {
     let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 500, 'a bot game ran too long'); }
     for (const s of g.guessers()) assert(g.players[s].bot, 'bot seat');
     if (g.result.win) won++;
-    for (const c of g.clues) { det++; assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
+    for (const c of g.clues) { det++; assert(c.fill === 'something' || U.has(c.fill) || D.Bot.truth(c.card, c.fill, D.ITEMS[g.secretItem]) > 0, 'a bot said something untrue of its own item: ' + c.text); assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
   }
   botLines.push(n + ' bots: ' + Math.round(100 * won / BOTN) + '% returned, ' + (100 * last / det).toFixed(1) + '% last-resort details, ' + (100 * none / det).toFixed(2) + '% blanks');
 }
 console.log('ok · ' + cases + ' customers at 2–8 players · ' + details + ' details · ' + writes + ' items brought up · ' + stepBacks + ' customers who stepped back · ' + early + ' early hand-overs · ' + judged + ' answers judged by the customer · ' + secretShelved + ' times the clerks shelved the lost item · largest view ' + size + ' bytes');
 
+// the same tables with every bot detail reworded the way a person might put it (a thesaurus neighbor or a plural)
+let rewon = 0;
+for (let k = 0; k < BOTN; k++) {
+  const g = new D.Game(Array.from({ length: 4 }, (_, i) => ({ name: 'Bot ' + i, bot: true })), {}, { seed: k * 17 + 3 });
+  g.botDetail = (c) => { if (c === 'redraw' || c.card === 97 || c.card === 98) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
+  let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck on a reworded detail in ' + g.phase); assert(steps++ < 500, 'a reworded game ran too long'); }
+  if (g.result.win) rewon++;
+}
+botLines.push('4 bots with every detail reworded: ' + Math.round(100 * rewon / BOTN) + '% returned');
+botLines.push(READ + ' · ' + D.Bot.known + ' things known');
 console.log('bots · ' + BOTN + ' customers per table · ' + botLines.join(' · '));

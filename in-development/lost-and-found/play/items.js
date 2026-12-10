@@ -269,25 +269,29 @@
     if (m) { kindFacts(into, m[1]); s = s.slice(m[0].length); }
     facts(into, s);
   }
-  const ITEMS = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
-    const f = line.split('|'), names = f[1].split('='), d = {};
-    for (const k of f[2].split('+')) kindFacts(d, k);
-    const [size, weight] = (f[3] || '5').split('/').map(Number);
-    if (f[5]) facts(d, 'col=' + f[5]);
-    if (f[6]) facts(d, 'shape=' + f[6]);
-    if (f[7]) facts(d, 'mat=' + f[7]);
-    if (f[8]) facts(d, 'part:' + f[8]);
-    facts(d, f.slice(9).join('|'));
+  // one thing the bots know: its names, kinds, size and every fact its kinds and its own line give it
+  function make(names, kindStr, sizeStr, priceStr, fixed, more) {
+    const d = {}, kinds = kindStr.split('+');
+    for (const k of kinds) kindFacts(d, k);
+    const sz = String(sizeStr || '').split('/').map(Number), dflt = d.size && d.size.length ? +d.size[0] : 5;
+    const size = sz[0] || dflt, weight = sz[1] || (sz[0] ? sz[0] : d.weight && d.weight.length ? +d.weight[0] : size);
+    for (const f of fixed || []) if (f) facts(d, f);
+    facts(d, more);
     const num = (k) => (d[k] && d[k].length && d[k][0] !== '' ? +d[k][0] : null);
-    const price = f[4] ? +f[4] : num('price');
-    const it = { pic: f[0].replace(/\uFE0F/g, '') + '\uFE0F', name: names[0], names, kinds: f[2].split('+'), size, weight: weight || size, price: price || null, era: num('era'), nat: !!num('nat'), d };
-    delete d.price; delete d.era; delete d.nat;
-    return it;
+    const t = { name: names[0], names, kinds, size, weight, price: (priceStr ? +priceStr : num('price')) || null, era: num('era'), nat: !!num('nat'), d };
+    delete d.price; delete d.era; delete d.nat; delete d.size; delete d.weight;
+    return t;
+  }
+  const ITEMS = RAW.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
+    const f = line.split('|');
+    const t = make(f[1].split('='), f[2], f[3], f[4], [f[5] && 'col=' + f[5], f[6] && 'shape=' + f[6], f[7] && 'mat=' + f[7], f[8] && 'part:' + f[8]], f.slice(9).join('|'));
+    t.pic = f[0].replace(/\uFE0F/g, '') + '\uFE0F';
+    return t;
   });
   // six pictures to a card, drawn from across the list so every card mixes animals, food and things
   const PER = 6, NC = Math.floor(ITEMS.length / PER);
   const CARDS = Array.from({ length: NC }, (_, c) => Array.from({ length: PER }, (_, k) => c + k * NC));
-  const api = { ITEMS, CARDS, KINDS };
+  const api = { ITEMS, CARDS, KINDS, make };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LostAndFoundItems = api;
 })(typeof window !== 'undefined' ? window : globalThis);
