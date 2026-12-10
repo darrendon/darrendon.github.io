@@ -130,6 +130,14 @@
   .wcard li button,.wcard li span.it{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;border:0;background:transparent;font:700 17px/1.2 "Courier Prime",monospace;text-align:left;color:var(--t-ink)}
   .wcard li button{cursor:pointer}
   .wcard li button:hover{background:#F3E6C8}
+  .wcard .pics{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .wcard .pics button,.wcard .pics span.it{width:100%;display:grid;place-items:center;padding:12px 4px;border-radius:12px;border:1.5px solid #E7D7B4;background:#fff;font-size:clamp(38px,11vw,52px);line-height:1.15}
+  .wcard .pics button{cursor:pointer}
+  .wcard .pics button:hover{background:#F3E6C8;border-color:var(--t-ink)}
+  .wcard .pics li.hit span.it{background:#F6DCD5;border-color:var(--stamp)}
+  .tag .word.pic{font-size:54px;line-height:1.15}
+  .lost-pic{font-size:1.9em;line-height:1;vertical-align:middle}
+  .undo{margin-left:auto}
   .wcard li .n{width:26px;height:26px;border-radius:7px;border:1.5px solid var(--t-ink);display:grid;place-items:center;font:700 13px/1 Jost;flex:none}
   .wcard li.hit span.it{background:#F6DCD5}
   .wcard li.hit .n{background:var(--stamp);border-color:var(--stamp);color:#fff}
@@ -148,6 +156,8 @@
 <div id="app"></div>
 <script src="/assets/js/tabletop.js?v=bbd86e78"></script>
 <script src="/assets/js/dev-table.js?v=7761d226"></script>
+<script src="items.js"></script>
+<script src="bot.js"></script>
 <script src="engine.js"></script>
 <script>
 (function () {
@@ -155,7 +165,7 @@
   const D = window.LostAndFound, esc = DevTable.esc, T = window.Tabletop;
   const snd = (n) => { try { T && T.sound(n); } catch (e) {} };
   const name = (v, s) => (v.players[s] ? v.players[s].name : 'Seat ' + (s + 1)).replace(/\s*\(bot\)$/, '');
-  const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat ? ' (you)' : '') + '</span>';
+  const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat && name(v, s) !== 'You' ? ' (you)' : '') + '</span>';
   const blankHTML = (p) => esc(p).replace('___', '<span class="b">&nbsp;</span>');
   const detailHTML = (c) => { const [a, b] = c.prompt.split('___'); return esc(a) + '<u>' + esc(c.fill) + '</u>' + esc(b) + '.'; };
   const sizeCls = (w) => { const longest = Math.max(...String(w).split(/\s+/).map((x) => x.length)), n = String(w).length; return longest > 11 || n > 18 ? 'xl' : longest > 9 || n > 13 ? 'l' : longest > 7 || n > 9 ? 'm' : ''; };
@@ -193,12 +203,12 @@
     if (v.phase === 'judge') return v.isKnower ? 'Is it yours?' : K + ' is taking a look';
     return v.result.win ? 'Returned!' : 'Not mine…';
   }
-  const head = (v, title) => '<div class="lf-head"><h2>' + title + '</h2><span class="sub">' + (v.knower == null ? '' : v.isKnower ? 'You’re the customer' : who(v, v.knower) + ' is the customer') + (v.won + v.lost ? ' · Returned ' + v.won + ' of ' + (v.won + v.lost) : '') + '</span></div>';
+  const head = (v, title) => '<div class="lf-head"><h2>' + title + '</h2><span class="sub">' + (v.knower == null ? '' : v.isKnower ? 'You’re the customer' : who(v, v.knower) + ' is the customer') + (v.won + v.lost ? ' · Returned ' + v.won + ' of ' + (v.won + v.lost) : '') + '</span>' + (v.canUndo ? '<button class="dt-btn ghost sm undo" data-undo>Undo my last move</button>' : '') + '</div>';
 
   /* ---- a claim tag on the counter */
   function tagHTML(v, s, i, mode) {
     const mine = s.owner === v.seat, K = v.isKnower;
-    const ownLine = s.owner >= 0 ? '<span class="own c' + s.owner + '"><span class="pip"></span>' + esc(name(v, s.owner)) + (mine ? ' (you)' : '') + '</span>' : '';
+    const ownLine = s.owner >= 0 ? '<span class="own c' + s.owner + '"><span class="pip"></span>' + esc(name(v, s.owner)) + (mine && name(v, s.owner) !== 'You' ? ' (you)' : '') + '</span>' : '';
     const no = '<span class="no">No. ' + (i + 1) + '</span>';
     if (s.status === 'empty') {
       const gone = s.note ? '<span class="gone">' + esc(s.note.word) + ' went back on the shelf</span>' : '';
@@ -224,8 +234,8 @@
     } else if (s.survived) extra = '<span class="stamp teal">Still fits ×' + s.survived + '</span>';
     else if (s.dealt) extra = '<span class="stamp">From the back</span>';
     else if (mine && v.phase === 'counter') extra = '<button class="tiny" data-unwrite="' + i + '">Take it back</button>';
-    const mineBtn = K && mode !== 'compose' && v.phase === 'counter' && !s.dealt && v.secret && D.norm(s.word) !== D.norm(v.secret) && (s.secret || !v.slots.some((o) => o.secret)) ? '<button class="tiny" data-mine="' + i + '">' + (s.secret ? 'Not my item after all' : 'Same thing as my item') + '</button>' : '';
-    return '<div class="' + cls.join(' ') + '" data-tag="' + i + '">' + no + '<span class="word ' + sizeCls(s.word) + '">' + esc(s.word) + '</span>' + extra + mineBtn + ownLine + '</div>';
+    const mineBtn = K && mode !== 'compose' && v.phase === 'counter' && !s.dealt && v.secretNames && !v.secretNames.some((n) => D.norm(n) === D.norm(s.word)) && (s.secret || !v.slots.some((o) => o.secret)) ? '<button class="tiny" data-mine="' + i + '">' + (s.secret ? 'Not my item after all' : 'Same thing as my item') + '</button>' : '';
+    return '<div class="' + cls.join(' ') + '" data-tag="' + i + '">' + no + '<span class="word ' + (s.pic ? 'pic' : sizeCls(s.label)) + '">' + esc(s.label) + '</span>' + extra + mineBtn + ownLine + '</div>';
   }
   function counterBox(v, mode) {
     return '<div class="counter"><div class="sign"><span>The counter</span><span class="bell">' + (v.phase === 'accuse' ? 'Last call' : v.phase === 'role' || v.phase === 'pick' ? 'From the back' : 'Detail ' + Math.min(v.round, v.rounds) + ' of ' + v.rounds) + '</span></div><div class="tags">' + v.slots.map((s, i) => tagHTML(v, s, i, mode)).join('') + '</div></div>';
@@ -241,7 +251,7 @@
   }
   function nowHTML(v) {
     const p = v.pending; if (!p) return '';
-    const anchorWord = v.slots[p.anchor] ? v.slots[p.anchor].word : '';
+    const anchorWord = v.slots[p.anchor] ? v.slots[p.anchor].label : '';
     return '<div class="detail-now"><span class="lbl">' + (v.isKnower ? 'You said' : who(v, v.knower) + ' says') + '</span><span class="t">“It’s like the ' + esc(anchorWord) + ': ' + detailHTML(p).replace(/^It/, 'it') + '”</span><span class="muted">' + (v.isKnower ? 'Each clerk decides whether the item on their tag still fits.' : myJudging(v) || v.slots.some((s) => s.owner === v.seat && (s.status === 'kept' || s.status === 'shelf')) ? 'Does the item on your tag still fit? If not, it goes back on the shelf. You can change your mind until every clerk has decided.' : 'The other clerks are deciding about their tags.') + '</span></div>';
   }
 
@@ -274,11 +284,11 @@
     if (!v.ready) h += '<p class="muted">Waiting for the clerks to fill the counter. You can pick a card meanwhile.</p>';
     if (ui.card != null) {
       const c = v.hand.find((x) => x.id === ui.card), [a, b] = c.prompt.split('___');
-      const fill = ui.fill.trim(), one = fill && !D.joined(fill), named = fill && D.namesItem(fill, v.secret), pointed = ui.anchor != null;
+      const fill = ui.fill.trim(), one = fill && !D.joined(fill), named = fill && D.namesAny(fill, v.secretNames), pointed = ui.anchor != null;
       h += '<div class="say">' + (a ? '<span>' + esc(a.trim()) + '</span>' : '') + '<input class="lf-in" data-f="fill" data-fill maxlength="' + v.maxFill + '" placeholder="fill in the blank" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(ui.fill) + '">' + (b ? '<span>' + esc(b.trim()) + '</span>' : '') + '</div>' +
         '<p class="muted">Then tap the item on the counter your detail is <b>also true of</b>: “It’s like that one.” It can’t be your own item. The clerks decide what else still fits.</p>' +
         '<ul class="checks"><li class="' + (one && !named ? 'ok' : '') + '">' + (named ? 'Don’t name your own item' : fill && !one ? 'One idea only: no “and”, “or” or “not”' : 'The blank is filled in') + '</li>' +
-        '<li class="' + (v.ready && pointed ? 'ok' : '') + '">' + (pointed ? 'It’s like the ' + esc(v.slots[ui.anchor].word) : 'Point at a wrong item it’s also true of') + '</li></ul>' +
+        '<li class="' + (v.ready && pointed ? 'ok' : '') + '">' + (pointed ? 'It’s like the ' + esc(v.slots[ui.anchor].label) : 'Point at a wrong item it’s also true of') + '</li></ul>' +
         '<div class="row"><button class="dt-btn go" data-give' + (v.ready ? '' : ' disabled') + '>Add the detail</button><button class="dt-btn ghost sm" data-uncard>Choose another card</button></div>';
     }
     h += '<div class="row" style="justify-content:space-between"><span class="muted">Say nothing out loud. Your details do the talking.</span>' + (v.redrawsLeft ? '<button class="dt-btn ghost sm" data-redraw>Throw back my hand (once)</button>' : '') + '</div></div>';
@@ -288,17 +298,17 @@
   /* ---- screens */
   function roleHTML(v) {
     const sug = v.suggested;
-    return head(v, 'Someone just walked up to the counter. Who’s the customer?') +
+    return '<div class="lf-head"><h2>Someone just walked up to the counter. Who’s the customer?</h2>' + (v.canUndo ? '<button class="dt-btn ghost sm undo" data-undo>Undo my last move</button>' : '') + '</div>' +
       '<p class="muted">The customer picks what they lost and describes it. Everyone else works the counter. Anyone can step up' + (v.gameNo ? '; it’s ' + (sug === v.seat ? 'your' : esc(name(v, sug)) + '’s') + ' turn if nobody minds.' : '.') + '</p>' +
-      '<div class="roles">' + v.players.map((p, s) => '<div class="role c' + s + (s === sug ? ' sug' : '') + '">' + who(v, s, true) + (s === v.seat ? '<button class="dt-btn go" data-claim>I’ll be the customer</button>' : '<span class="tip">' + (s === sug ? 'Up next' : 'Working the counter') + '</span>') + '</div>').join('') + '</div>';
+      '<div class="roles">' + v.players.map((p, s) => '<div class="role c' + s + (s === sug ? ' sug' : '') + '">' + who(v, s, true) + (s === v.seat ? '<button class="dt-btn go" data-claim>I’ll be the customer</button>' : p.bot ? '<button class="dt-btn" data-claim-for="' + s + '">Make this bot the customer</button>' : '<span class="tip">' + (s === sug ? 'Up next' : 'Working the counter') + '</span>') + '</div>').join('') + '</div>';
   }
   function pickHTML(v) {
     if (v.isKnower) {
       return head(v, 'You lost something. What was it?') +
         '<div class="stage"><div class="side">' +
-          '<div class="wcard"><header>What did you lose?<small>Lost &amp; Found</small></header><ol>' + v.card.map((w, i) => '<li><button data-pick="' + i + '"><span class="n">' + (i + 1) + '</span>' + esc(w) + '</button></li>').join('') + '</ol></div>' +
+          '<div class="wcard"><header>What did you lose?<small>Lost &amp; Found</small></header><ol class="pics">' + v.card.map((w, i) => '<li><button data-pick="' + i + '" aria-label="Picture ' + (i + 1) + '">' + esc(w) + '</button></li>').join('') + '</ol></div>' +
           '<div class="row" style="justify-content:center"><button class="dt-btn ghost sm" data-unclaim>Let someone else be the customer</button></div>' +
-        '</div><aside class="side"><div class="quiet">Only you see this card. Pick the item you lost; the clerks will try to find it by bringing things up to the counter.</div>' + counterBox(v, 'view') + '<p class="muted">The clerks start with these four, from the back room.</p></aside></div>';
+        '</div><aside class="side"><div class="quiet">Only you see this card. Pick the picture of what you lost. You know what it looks like, but the clerks need a name for it, and you can’t just tell them.</div>' + counterBox(v, 'view') + '<p class="muted">The clerks start with these four, from the back room.</p></aside></div>';
     }
     return head(v, who(v, v.knower) + ' is checking their pockets…') + '<p class="muted">The customer is picking what they lost. Meanwhile, here’s what came up from the back room.</p>' + counterBox(v, 'view');
   }
@@ -309,29 +319,31 @@
     else if (v.phase === 'sort') title = K ? 'Detail ' + v.round + ': the clerks are sorting the counter' : myJudging(v) ? 'Does your item still fit?' : 'Detail ' + v.round + ' of ' + v.rounds;
     else if (K) title = v.ready ? 'Detail ' + v.round + ': describe your item' : 'Detail ' + v.round + ': waiting on the counter';
     else title = v.slots.some((s) => s.status === 'empty' && s.owner === v.seat) ? 'Bring something up to the counter' : 'Detail ' + v.round + ' of ' + v.rounds;
-    const main = (K ? '<div class="quiet">You lost <b>' + esc(v.secret) + '</b>.' + (v.phase === 'counter' ? ' Pick a card, fill in the blank, and point at a wrong item on the counter it’s also true of.' : '') + '</div>' : '') +
+    const main = (K ? '<div class="quiet">You lost this: <span class="lost-pic">' + esc(v.secretPic) + '</span>' + (v.phase === 'counter' ? ' Pick a card, fill in the blank, and point at a wrong item on the counter it’s also true of.' : '') + '</div>' : '') +
       nowHTML(v) + counterBox(v, compose ? 'compose' : 'view') + (K && v.phase === 'counter' ? composeHTML(v) : '') +
       (K ? '' : '<p class="muted">' + (v.phase === 'accuse' ? 'Talk it over and agree on one thing to hand over. It can be on the counter or not.' : v.phase === 'sort' ? '' : 'Whatever you bring up has to fit every detail on the claim form, and all four items must be different.') + '</p>');
     return head(v, title) + '<div class="stage"><div class="side">' + main + '</div><aside class="side">' + formHTML(v) + accuseHTML(v) + '</aside></div>';
   }
   function judgeHTML(v) {
     const a = v.accused;
-    if (v.isKnower) return head(v, 'Is this yours?') + '<div class="panel"><p class="muted">The clerks hand you</p><p class="big-q">' + esc(a.word) + '</p><p class="muted">You lost <b style="color:var(--t-ink)">' + esc(v.secret) + '</b>. If it’s the same thing (a true synonym, or a typo), it counts.</p><div class="row" style="margin-top:12px"><button class="dt-btn go" data-judge="1">Yes, that’s mine</button><button class="dt-btn" data-judge="0">No, that’s not it</button></div></div>' + formHTML(v);
+    if (v.isKnower) return head(v, 'Is this yours?') + '<div class="panel"><p class="muted">The clerks hand you</p><p class="big-q">' + esc(a.word) + '</p><p class="muted">You lost this: <span class="lost-pic">' + esc(v.secretPic) + '</span> If that’s a fair name for it (or a typo of one), it counts.</p><div class="row" style="margin-top:12px"><button class="dt-btn go" data-judge="1">Yes, that’s mine</button><button class="dt-btn" data-judge="0">No, that’s not it</button></div></div>' + formHTML(v);
     return head(v, '“Is this yours?”') + '<div class="panel"><p class="muted">You handed ' + who(v, v.knower) + '</p><p class="big-q">' + esc(a.word) + '</p><p class="muted">The customer is taking a close look…</p></div>' + formHTML(v);
   }
   function endHTML(v) {
     const r = v.result, a = v.accused;
     const line = r.win ? (r.how === 'judged' ? 'Close enough: that’s it!' : 'That’s it! Reunited at last.') + (a.round < v.rounds ? ' And with ' + (v.rounds - a.round) + ' detail' + (v.rounds - a.round === 1 ? '' : 's') + ' to spare.' : '')
       : 'The clerks handed over <b>' + esc(a.word) + '</b>. The customer leaves empty-handed.';
-    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? 'Returned' : 'Not mine') + '</span><p>' + who(v, v.knower) + ' lost <span class="item">' + esc(v.secret) + '</span></p><p>' + line + '</p>' +
-      '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-again>Next customer</button></div>' +
+    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? 'Returned' : 'Not mine') + '</span><p>' + who(v, v.knower) + ' lost <span class="item"><span class="lost-pic">' + esc(v.secretPic) + '</span> ' + esc(v.secret) + '</span></p><p>' + line + '</p>' +
+      '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-again>Next customer</button>' + (v.canUndo ? '<button class="dt-btn ghost sm" data-undo>Undo my answer</button>' : '') + '</div>' +
       '<p class="muted" style="margin-top:10px">Items returned this session: ' + v.won + ' of ' + (v.won + v.lost) + '</p></div>' +
-      '<div class="stage"><div class="side">' + counterBox(v, 'view') + '<div class="wcard"><header>The customer’s card</header><ol>' + v.card.map((w, i) => '<li class="' + (w === v.secret ? 'hit' : '') + '"><span class="it"><span class="n">' + (i + 1) + '</span>' + esc(w) + '</span></li>').join('') + '</ol></div></div><aside class="side">' + formHTML(v) + '</aside></div>';
+      '<div class="stage"><div class="side">' + counterBox(v, 'view') + '<div class="wcard"><header>The customer’s card</header><ol class="pics">' + v.card.map((w, i) => '<li class="' + (i === v.cardHit ? 'hit' : '') + '"><span class="it">' + esc(w) + '</span></li>').join('') + '</ol></div></div><aside class="side">' + formHTML(v) + '</aside></div>';
   }
 
   /* ---- wiring */
   function wire(el, v, api) {
     const on = (sel, ev, fn) => el.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, (e) => fn(e, n)));
+    on('[data-undo]', 'click', (e, b) => { const r = api.act({ t: 'undo' }, b); if (r && r.ok !== false) snd('slide'); });
+    on('[data-claim-for]', 'click', (e, b) => { snd('flip'); api.act({ t: 'claim', seat: +b.dataset.claimFor }, b); });
     on('[data-claim]', 'click', (e, b) => { snd('flip'); api.act({ t: 'claim' }, b); });
     on('[data-unclaim]', 'click', (e, b) => api.act({ t: 'unclaim' }, b));
     on('[data-pick]', 'click', (e, b) => { snd('flip'); api.act({ t: 'pick', i: +b.dataset.pick }, b); });
@@ -349,7 +361,7 @@
     on('[data-fill]', 'input', (e, n) => { ui.fill = n.value; const s = n.selectionStart; render(el, v, api); const m = el.querySelector('[data-fill]'); if (m) { m.focus({ preventScroll: true }); try { m.setSelectionRange(s, s); } catch (x) {} } });
     on('.tag.pick', 'click', (e, t) => {
       const i = +t.dataset.tag;
-      if (v.slots[i].secret) { api.nope(v.slots[i].word + ' is your own item. Point at a wrong one your detail is also true of.', t); return; }
+      if (v.slots[i].secret) { api.nope('That’s your own item. Point at a wrong one your detail is also true of.', t); return; }
       ui.anchor = ui.anchor === i ? null : i;
       snd('slide'); render(el, v, api);
     });
@@ -376,18 +388,20 @@
   const mast = '<h1>Lost &amp; Found</h1><svg class="mast-tags" viewBox="0 0 250 46" aria-hidden="true">' + [0, 1, 2, 3].map((k) => { const x = 8 + k * 60; return '<g transform="translate(' + x + ' 4) rotate(' + [-5, 3, -2, 5][k] + ' 22 20)"><path d="M6 0 H38 L44 8 V38 H0 V8 Z" fill="' + (k === 2 ? '#F6DCD5' : '#F3DFA8') + '"/><circle cx="22" cy="8" r="3" fill="#5A3A26"/><rect x="9" y="18" width="26" height="3" rx="1.5" fill="#5A3A26" opacity=".55"/><rect x="12" y="25" width="20" height="3" rx="1.5" fill="#5A3A26" opacity=".35"/></g>'; }).join('') + '</svg>';
 
   DevTable.mount(document.getElementById('app'), {
-    id: 'lost-and-found', title: 'Lost & Found', blurb: '2–8 players · 15–20 minutes · online tables', mast,
+    id: 'lost-and-found', title: 'Lost & Found', blurb: '2–8 players · 15–20 minutes · bots or online tables', mast,
     minPlayers: D.RULES.minPlayers, maxPlayers: D.RULES.maxPlayers, defaultPlayers: 5,
-    bots: false, chat: true,
+    chat: true, botNames: ['Lost Larry', 'Clerk Kit', 'Missy', 'Tag', 'Dusty', 'Shelby', 'Penny', 'Bin'],
+    botNote: 'Bots only know the things on the picture cards, so bring those up when a bot is the customer. Pick who’s the customer each round: you or a bot.',
     options: [{ key: 'rounds', label: 'Details per customer', values: [[4, '4 (hard)'], [5, '5'], [6, '6 (easy)']], def: 5 }],
     create: (players, opts) => new D.Game(players, opts),
     render,
     rules:
-      '<p><b>Someone lost something.</b> Each round of play starts with one player stepping up as the customer at the lost-and-found counter. They secretly pick the item they lost from a card of six. Everyone else works the counter.</p>' +
-      '<p><b>The counter.</b> Four items sit on the counter, each on a claim tag owned by a clerk. They start as four things from the back room. Everything on the counter has to fit every detail so far, and all four must be different. When a tag is empty, its clerk brings up something new.</p>' +
+      '<p><b>Someone lost something.</b> Each round of play starts with one player stepping up as the customer at the lost-and-found counter. They secretly pick the picture of what they lost from a card of six. They know exactly what it looks like, but they can’t say what it’s called. Everyone else works the counter.</p>' +
+      '<p><b>The counter.</b> Four items sit on the counter, each on a claim tag owned by a clerk. They start as four pictures from another card. Everything on the counter has to fit every detail so far, and all four must be different. When a tag is empty, its clerk brings up something new.</p>' +
       '<p><b>“It’s like that one.”</b> The customer plays one detail card, fills in its blank, and points at a wrong item on the counter the detail is also true of: “It’s like the <u>jacket</u>: it’s mostly made of <u>fabric</u>.” They can’t point at their own item, so a detail can only get as specific as the clerks’ finds are close. Then each clerk decides whether the item on their tag still fits. What doesn’t goes back on the shelf.</p>' +
-      '<p><b>Is this yours?</b> After the last detail, the clerks agree on one thing to hand over. Hand over the lost item (a true synonym counts) and everyone wins. You can hand something over early, but only once.</p>' +
-      '<p><b>Online only for now.</b> Host a table, share the code, and play with everyone on a call. The customer stays quiet: the details do the talking. Lost &amp; Found needs at least two people.</p>',
+      '<p><b>Is this yours?</b> After the last detail, the clerks agree on one thing to hand over. Name the lost item (any fair name for the picture counts) and everyone wins. You can hand something over early, but only once.</p>' +
+      '<p><b>Undo.</b> Made a mistake? “Undo my last move” takes back your own last move, as long as nobody else has moved since.</p>' +
+      '<p><b>Bots.</b> Play against bots or fill empty seats with them. Each round you choose who’s the customer. Bots only know the things on the picture cards. The pictures are emoji for now.</p>',
   });
 })();
 </script>

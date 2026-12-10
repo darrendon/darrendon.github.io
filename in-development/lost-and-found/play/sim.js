@@ -9,7 +9,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // the word matcher
 const yes = [['washcloth', 'Washcloth'], ['socks', 'sock'], ['a mug', 'mug'], ['the toaster', 'toaster'], ['ice cream cone', 'icecream cone'], ['frying pan', 'fryingpan'], ['jellyfish', 'jely fish'], ['strawberries', 'strawberry'], ['boxes', 'box'], ['pair of sunglasses', 'sunglasses']];
-const no = [['carrot', 'parrot'], ['baseball cap', 'baseball bat'], ['cat', 'car'], ['dog', 'dig'], ['mug', 'rug'], ['bee', 'bed'], ['pig', 'pie'], ['', 'cat']];
+const no = [['carrot', 'parrot'], ['plate', 'plane'], ['cat', 'car'], ['dog', 'dig'], ['mug', 'rug'], ['bee', 'bed'], ['pig', 'pie'], ['', 'cat']];
 for (const [a, b] of yes) assert(D.sameWord(a, b), 'should match: ' + a + ' / ' + b);
 for (const [a, b] of no) assert(!D.sameWord(a, b), 'should not match: ' + a + ' / ' + b);
 assert(D.namesItem('a wet sponge', 'sponge') && D.namesItem('fryingpan', 'frying pan') && !D.namesItem('plant', 'ant') && !D.namesItem('kitchen', 'kite'), 'naming the item');
@@ -19,8 +19,9 @@ assert(D.joined('soap and water') && D.joined('wet or dry') && D.joined('not sof
 assert(D.CLUES.length === 100 && D.CLUES.every((c) => c.split('___').length === 2), 'every detail card has one blank');
 assert(new Set(D.CLUES).size === 100, 'no detail card twice');
 const all = D.WORD_CARDS.flat();
-assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 6), '50 cards of six');
-assert(new Set(all.map(D.norm)).size === 300, 'no word twice in the deck');
+assert(D.WORD_CARDS.length === 36 && D.WORD_CARDS.every((c) => c.length === 6), '36 cards of six');
+assert(new Set(all.map(D.norm)).size === 216, 'no picture twice in the deck');
+{ const seen = new Map(); D.ITEMS.forEach((it, i) => it.names.forEach((n) => { const k = D.norm(n); assert(!seen.has(k) || seen.get(k) === i, 'one name on two pictures: ' + n); seen.set(k, i); })); }
 for (const c of D.WORD_CARDS) for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) assert(!D.sameWord(c[i], c[j]), 'near-twins on one card: ' + c[i] + ' / ' + c[j]);
 
 const POOL = all.concat(['towel', 'loofah', 'bath mat', 'robe', 'dish rag', 'napkin', 'handkerchief', 'bandana', 'scarf', 'mitten', 'sponge', 'washrag', 'face cloth']);
@@ -51,8 +52,10 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       assert(game.view(K).card.length === 6 && game.view(K).hand.length === D.RULES.hand, 'the customer sees their card and hand');
       assert(!game.act(Gs[0], { t: 'pick', i: 0 }).ok, 'a clerk picked the item');
       assert(!game.act(K, { t: 'pick', i: 7 }).ok, 'bad pick accepted');
-      const card = game.view(K).card, secret = card[Math.floor(Math.random() * 6)];
-      assert(game.act(K, { t: 'pick', i: card.indexOf(secret) }).ok && game.secret === secret && game.phase === 'counter', 'pick');
+      const pi = Math.floor(Math.random() * 6);
+      assert(game.act(K, { t: 'pick', i: pi }).ok && game.phase === 'counter', 'pick');
+      const secret = game.secret;
+      assert(game.view(K).secretPic && game.view(K).secret === undefined, 'the customer sees the picture, not the word');
       assert(game.slots.every((s) => s.status === 'ok' && s.dealt), 'the first four items are dealt onto the counter');
       assert(!game.slots.some((s) => D.norm(s.word) === D.norm(secret)), 'the dealt counter holds the lost item');
       const played = new Set();
@@ -105,7 +108,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         if (sec >= 0) assert(!game.act(K, { t: 'clue', card: c, fill, anchor: sec }).ok, 'pointed at the lost item');
         assert(!game.act(K, { t: 'clue', card: 999, fill, anchor: wrong[0] }).ok, 'a card not in hand');
         // ---- a legal detail: point at a wrong item
-        const card2 = pick(game.hand), anchor = pick(wrong), anchorWord = game.slots[anchor].word;
+        const card2 = pick(game.hand), anchor = pick(wrong), anchorWord = game.label(game.slots[anchor]);
         assert(!played.has(card2), 'a detail card came back for the same customer');
         const r = game.act(K, { t: 'clue', card: card2, fill, anchor });
         assert(r.ok, 'legal detail refused: ' + r.error);
@@ -125,7 +128,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
           want[i] = sl.secret ? Math.random() < 0.9 : Math.random() < 0.5;
           if (sl.secret && !want[i]) secretShelved++;
         }
-        const words = game.slots.map((s) => s.word);
+        const words = game.slots.map((s) => game.label(s));
         const order = Object.keys(want).map(Number);
         // change your mind once before the last tag is decided
         if (order.length > 1) { game.act(game.slots[order[0]].owner, { t: 'keep', slot: order[0], ok: !want[order[0]] }); }
@@ -167,4 +170,61 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
 }
 const g8 = new D.Game(Array.from({ length: 8 }, (_, i) => ({ name: 'Player ' + i }))); g8.act(0, { t: 'claim' });
 const size = JSON.stringify(g8.view(0)).length;
+
+// undo: your own last move comes back, bots' moves in between go with it, and nobody else's move can be undone
+{
+  const g = new D.Game([{ name: 'A' }, { name: 'B' }, { name: 'C' }], {}, { seed: 5 });
+  assert(!g.act(0, { t: 'undo' }).ok, 'undo with nothing to undo');
+  g.act(0, { t: 'claim' }); assert(g.view(0).canUndo && !g.view(1).canUndo, 'only the mover can undo');
+  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'role', 'undo stepping up');
+  g.act(0, { t: 'claim' }); const card = g.secretCard; g.act(0, { t: 'pick', i: 2 }); const sec = g.secret;
+  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'pick' && g.secretCard === card && g.secret == null, 'undo the pick');
+  g.act(0, { t: 'pick', i: 2 }); assert(g.secret === sec, 'same card after undo');
+  const a = g.slots.findIndex((s) => !s.secret), hand = g.hand.slice();
+  assert(g.act(0, { t: 'clue', card: g.hand[0], fill: 'fabric', anchor: a }).ok && g.phase === 'sort', 'detail');
+  const o = g.slots.findIndex((s, i) => i !== a && s.status === 'judge'), own = g.slots[o].owner;
+  g.act(own, { t: 'keep', slot: o, ok: false });
+  assert(!g.act(0, { t: 'undo' }).ok, 'someone else has moved since');
+  assert(g.act(own, { t: 'undo' }).ok && g.slots[o].status === 'judge', 'undo a ruling');
+  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'counter' && g.hand.join() === hand.join() && !g.pending, 'undo the detail');
+  g.act(0, { t: 'redraw' }); assert(!g.view(0).canUndo, 'throwing back the hand can’t be undone');
+  // the customer's yes or no
+  const h = new D.Game([{ name: 'A' }, { name: 'B' }], { rounds: 4 }, { seed: 9 });
+  h.act(0, { t: 'claim' }); h.act(0, { t: 'pick', i: 0 }); h.act(1, { t: 'propose', word: 'zzz thing' });
+  assert(h.phase === 'judge', 'judge'); h.act(0, { t: 'judge', ok: false });
+  assert(h.phase === 'end' && h.lost === 1 && h.view(0).canUndo && !h.view(1).canUndo, 'the customer can undo their answer');
+  h.act(0, { t: 'undo' }); assert(h.phase === 'judge' && h.lost === 0, 'answer undone'); h.act(0, { t: 'judge', ok: true });
+  assert(h.won === 1, 'second answer');
+  const e = new D.Game([{ name: 'A' }, { name: 'B' }], {}, { seed: 9 });
+  e.act(0, { t: 'claim' }); e.act(0, { t: 'pick', i: 0 }); e.act(1, { t: 'propose', word: e.secret });
+  assert(e.phase === 'end' && !e.view(0).canUndo && !e.view(1).canUndo, 'a revealed item can’t be undone');
+  // a person seats a bot as the customer; a bot's moves are undone along with the person's
+  const b = new D.Game([{ name: 'A' }, { name: 'Bot', bot: true }], {}, { seed: 3 });
+  assert(!b.act(0, { t: 'claim', seat: 0 }).ok || b.knower === 0, 'claim for yourself'); b.act(0, { t: 'undo' });
+  assert(b.act(0, { t: 'claim', seat: 1 }).ok && b.knower === 1, 'a bot is made the customer');
+  let n = 0; while (b.botStep() && n++ < 20);
+  assert(b.phase === 'sort' && b.view(0).secretPic === undefined, 'the bot gave a detail and kept its secret');
+  const mine = b.slots.findIndex((s) => s.status === 'judge'); b.act(0, { t: 'keep', slot: mine, ok: true });
+  while (b.botStep() && n++ < 40);
+  assert(b.act(0, { t: 'undo' }).ok && b.slots[mine].status === 'judge', 'undo past the bot’s moves');
+  const c = new D.Game([{ name: 'A' }, { name: 'B' }, { name: 'Bot', bot: true }], {}, { seed: 3 });
+  assert(!c.act(2, { t: 'claim', seat: 0 }).ok && !c.act(0, { t: 'claim', seat: 1 }).ok, 'only bots can be volunteered, and only by people');
+}
+// everything the bots know: every card's fill is one idea and the bots never name the lost item
+// then all-bot tables: how often the item gets returned, and how often the customer runs out of true things to say
+const BOTN = +process.argv[3] || 3000, U = new Set(Object.values(D.Bot.U));
+const botLines = [];
+for (const n of [2, 3, 4, 6, 8]) {
+  let won = 0, det = 0, last = 0, none = 0;
+  for (let k = 0; k < BOTN; k++) {
+    const g = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'Bot ' + i, bot: true })), {}, { seed: k * 13 + n });
+    let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 500, 'a bot game ran too long'); }
+    for (const s of g.guessers()) assert(g.players[s].bot, 'bot seat');
+    if (g.result.win) won++;
+    for (const c of g.clues) { det++; assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
+  }
+  botLines.push(n + ' bots: ' + Math.round(100 * won / BOTN) + '% returned, ' + (100 * last / det).toFixed(1) + '% last-resort details, ' + (100 * none / det).toFixed(2) + '% blanks');
+}
 console.log('ok · ' + cases + ' customers at 2–8 players · ' + details + ' details · ' + writes + ' items brought up · ' + stepBacks + ' customers who stepped back · ' + early + ' early hand-overs · ' + judged + ' answers judged by the customer · ' + secretShelved + ' times the clerks shelved the lost item · largest view ' + size + ' bytes');
+
+console.log('bots · ' + BOTN + ' customers per table · ' + botLines.join(' · '));

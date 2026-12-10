@@ -1,11 +1,11 @@
-/* Lost & Found — rules engine (online tables only, no bots).
+/* Lost & Found — rules engine.
    A customer has lost something. The clerks bring things up from the back and set them on the counter, and
    the customer can only describe their item by comparing it to what's there: "It's like that one: it's soft."
    Runs in the host's browser through the shared table (assets/js/dev-table.js) and in node for sim.js.
 
    Each customer starts with a player stepping up to be the customer (anyone can). They pick their lost item,
-   in secret, from a word card of six. The other players are the clerks. A second word card is dealt and four
-   of its words go up on the counter, one on each claim tag; every tag belongs to a clerk. Each round:
+   in secret, from a card of six pictures. The other players are the clerks. A second picture card is dealt and four
+   of its pictures go up on the counter, one on each claim tag; every tag belongs to a clerk. Each round:
      1. The clerks fill any empty tags: every item on the counter must fit every detail so far, and all four
         must differ. That's on the clerks; what they bring up goes straight on the counter.
      2. The customer plays one detail card from a hand of five, fills in its blank and points at a WRONG item
@@ -134,60 +134,13 @@
     "You'd see a picture of it in a ___",
   ];
 
-  /* The 50 word cards, six everyday things each: four objects, a food and an animal, nothing you can't touch,
-     no places, brands or names, no word twice. The customer's item comes from one card, the first items on the counter from another. */
-  const WORD_CARDS = [
-    "frying pan|pretzel|blanket|bath towel|rabbit|guitar",
-    "wheelbarrow|milk|trophy|vacuum cleaner|fox|paintbrush",
-    "ladle|pickle|toolbox|crayon|couch|mosquito",
-    "spatula|light bulb|mug|squirrel|honey|picture frame",
-    "shampoo|coconut|stick|keyboard|postage stamp|sheep",
-    "fork|chicken|sushi|skateboard|hammer|toothbrush",
-    "razor|screwdriver|butterfly|hairbrush|candle|soup",
-    "waffle|compass|camel|laptop|snowman|bowling ball",
-    "scooter|tent|eyeglasses|turtle|telescope|salt",
-    "hamburger|doormat|jellyfish|mask|snowball|belt",
-    "skunk|pumpkin|spoon|toilet paper|fence|ticket",
-    "wall clock|owl|flashlight|jigsaw puzzle|butter|bucket",
-    "popcorn|drum|game controller|rope|horse|phone charger",
-    "dice|thermometer|snake|smartphone|broom|peanut butter",
-    "hourglass|roll of tape|tiger|rug|pancake|wallet",
-    "ruler|gift box|map|raccoon|broccoli|rubber duck",
-    "glue stick|baseball cap|colander|marbles|bacon|dog",
-    "pajamas|apple|calendar|crab|bookshelf|piggy bank",
-    "pencil|lizard|chocolate bar|basketball|washcloth|helmet",
-    "grapes|duck|rake|pinecone|highlighter|scarf",
-    "slipper|cereal|cow|alarm clock|whisk|zipper",
-    "potato|tape measure|crown|giraffe|bubble wand|paint can",
-    "corn on the cob|shower curtain|shovel|cutting board|whale|first aid kit",
-    "notebook|coin|hamster|donut|ribbon|coat hanger",
-    "sled|pig|toaster|watermelon|magnet|button",
-    "ketchup|goldfish|mitten|teddy bear|stapler|rock",
-    "headphones|pillow|starfish|lemon|book|key",
-    "paint roller|lollipop|eraser|goose|globe|vase",
-    "shark|sandwich|sponge|acorn|teapot|wagon",
-    "bread|chalk|sock|spider|cookie jar|raincoat",
-    "egg|window|jump rope|remote control|bandage|elephant",
-    "leaf|rice|tennis racket|scissors|sticker|snail",
-    "canoe|lamp|cookie|ice cube tray|monkey|sandpaper",
-    "carrot|paper clip|laundry basket|lion|ceiling fan|deck of cards",
-    "eagle|wrench|garden hose|television|spaghetti|mop",
-    "piano|umbrella|ant|bicycle|orange juice|swing set",
-    "frog|feather|pizza|lunchbox|suitcase|park bench",
-    "calculator|cheese|frisbee|sneaker|whistle|deer",
-    "ladder|toothpaste|cat|fire hydrant|sweater|cotton candy",
-    "bar of soap|octopus|mirror|hot dog|soccer ball|mailbox",
-    "bathtub|binoculars|bee|padlock|balloon|coffee",
-    "rolling pin|sunglasses|flower|mushroom|sandcastle|ladybug",
-    "zebra|seashell|bell|baseball bat|passport|strawberry",
-    "necklace|roller skates|banana|comb|kangaroo|doll",
-    "traffic cone|dolphin|camera|marshmallow|anchor|measuring cup",
-    "thermos|taco|penguin|napkin|sleeping bag|battery",
-    "microphone|backpack|turkey|kettle|blender|pineapple",
-    "yo-yo|cupcake|bear|can opener|envelope|kite",
-    "onion|parrot|trampoline|apron|dish rack|oven mitt",
-    "wolf|trash can|newspaper|sticky note|loofah|ice cream cone",
-  ].map((c) => c.split('|'));
+  /* The picture cards: six pictures to a card (items.js). The customer picks their lost item from one card
+     and four pictures from another start on the counter. Each picture has a name the game checks answers
+     against (and other names that count); the players only ever see the picture. */
+  const NODE = typeof module !== 'undefined' && module.exports;
+  const IT = NODE ? require('./items.js') : root.LostAndFoundItems;
+  const ITEMS = IT.ITEMS, CARDS = IT.CARDS;
+  const WORD_CARDS = CARDS.map((c) => c.map((i) => ITEMS[i].name));
 
   /* ---------------------------------------------------------------- matching words */
   function norm(s) {
@@ -216,7 +169,7 @@
     const x = norm(a), y = norm(b);
     if (!x || !y) return false;
     if (x === y) return true;
-    if (!VOCAB) VOCAB = new Set(WORD_CARDS.flat().map(norm));
+    if (!VOCAB) VOCAB = new Set(ITEMS.flatMap((it) => it.names).map(norm));
     if (VOCAB.has(x) && VOCAB.has(y)) return false;
     const n = Math.min(x.length, y.length);
     const slack = n >= 9 ? 2 : n >= 5 ? 1 : 0;
@@ -227,9 +180,17 @@
   // one idea per detail: no "and", "or" or "not" in the blank
   // the blank names the lost item: the whole fill, one of its words, or (for a long item) the item inside it
   const namesItem = (fill, item) => sameWord(fill, item) || String(fill).split(/[^A-Za-z']+/).some((w) => w && sameWord(w, item)) || (norm(item).length >= 6 && norm(fill).includes(norm(item)));
+  // which picture a written word names (by any of its names), or -1
+  let ITEM_OF = null;
+  function itemOf(word) {
+    if (!ITEM_OF) { ITEM_OF = new Map(); ITEMS.forEach((it, i) => it.names.forEach((n) => { if (!ITEM_OF.has(norm(n))) ITEM_OF.set(norm(n), i); })); }
+    const i = ITEM_OF.get(norm(word)); return i == null ? -1 : i;
+  }
+  const isItem = (word, item) => item != null && ITEMS[item].names.some((n) => norm(n) === norm(word));
+  const namesAny = (fill, names) => names.some((n) => namesItem(fill, n));
   const joined = (fill) => /\b(and|or|not|nor|but)\b|&|\//i.test(fill);
 
-  function rngOf(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  function rngOfUnused(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   function shuffle(a, rng) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   /* ---------------------------------------------------------------- the game */
@@ -237,16 +198,18 @@
     // players: [{name}]; opts: {rounds, knower: the seat first offered the customer's role}; env: {seed} for tests
     constructor(players, opts, env) {
       opts = opts || {}; env = env || {};
-      this.players = players.map((p) => ({ name: p.name }));
+      this.players = players.map((p) => ({ name: p.name, bot: !!p.bot }));
       this.N = this.players.length;
-      this.rng = rngOf(env.seed || Math.floor(Math.random() * 2 ** 31));
+      this.rs = (env.seed || Math.floor(Math.random() * 2 ** 31)) >>> 0 || 1;   // the shuffle's state, so an undo can put it back
+      this.rng = () => { let x = this.rs; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; this.rs = x; return x / 4294967296; };
+      this.undoStack = [];
       this.rounds = [4, 5, 6].includes(+opts.rounds) ? +opts.rounds : RULES.rounds;
       this.gameNo = 0; this.won = 0; this.lost = 0;
       this.cardBag = []; this.clueBag = [];
       this.newCase(opts.knower == null ? 0 : opts.knower % this.N);
     }
     guessers() { const g = []; for (let s = 0; s < this.N; s++) if (s !== this.knower) g.push(s); return g; }
-    drawCard() { if (!this.cardBag.length) this.cardBag = shuffle(WORD_CARDS.map((_, i) => i), this.rng); return this.cardBag.pop(); }
+    drawCard() { if (!this.cardBag.length) this.cardBag = shuffle(CARDS.map((_, i) => i), this.rng); return this.cardBag.pop(); }
     drawClue() { if (!this.clueBag.length) this.clueBag = shuffle(CLUES.map((_, i) => i).filter((i) => !this.hand.includes(i)), this.rng); return this.clueBag.pop(); }
 
     // a new customer: first someone steps up to be the customer (the role phase), then the cards are dealt
@@ -254,7 +217,7 @@
       this.phase = 'role';
       this.suggested = suggested;   // who the table offers the role to; anyone can take it
       this.knower = null;
-      this.secret = null; this.secretCard = null; this.openCard = null;
+      this.secret = null; this.secretItem = null; this.secretCard = null; this.openCard = null;
       this.hand = []; this.redrawsLeft = RULES.redraws;
       this.round = 1;               // the detail about to be given
       this.clues = [];              // {prompt, fill, text, anchor, kept: [words], shelved: [words]}
@@ -273,8 +236,8 @@
       this.openCard = open;
       this.hand = []; for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
       this.wrote = {};
-      const words = shuffle(WORD_CARDS[open], this.rng).slice(0, RULES.slots);
-      this.slots = words.map((w) => ({ word: w, owner: -1, status: 'ok', secret: false, dealt: true, survived: 0, note: null }));
+      const pics = shuffle(CARDS[open], this.rng).slice(0, RULES.slots);
+      this.slots = pics.map((i) => ({ word: ITEMS[i].name, item: i, owner: -1, status: 'ok', secret: false, dealt: true, survived: 0, note: null }));
       this.assignOwners(true);
     }
 
@@ -291,10 +254,37 @@
         if (!all) this.wrote[best] = (this.wrote[best] || 0) + 1;
       });
     }
+    label(sl) { return sl.dealt && sl.item != null ? ITEMS[sl.item].pic : sl.word; }   // what the table sees: the picture, or the word a clerk wrote
     counterReady() { return this.slots.length > 0 && this.slots.every((s) => s.status === 'ok'); }
 
+    /* Undo: before every move the game keeps a copy of itself. A player can take back their own last move as
+       long as no other person has moved since (bots' moves in between are taken back with it). Throwing back
+       the hand and anything that shows the clerks the lost item can't be undone, except the customer's own
+       yes or no at the end. */
+    snap() { const o = {}; for (const k of SNAP) o[k] = this[k]; return JSON.stringify(o); }
+    undoFor(seat) {
+      let i = this.undoStack.length - 1;
+      while (i >= 0 && this.undoStack[i].bot) i--;
+      return i >= 0 && this.undoStack[i].seat === seat ? i : -1;
+    }
     act(seat, a) {
       a = a || {};
+      if (a.t === 'undo') {
+        const i = this.undoFor(seat);
+        if (i < 0) return { ok: false, error: 'There’s nothing of yours to undo.' };
+        Object.assign(this, JSON.parse(this.undoStack[i].snap));
+        this.undoStack.length = i;
+        return { ok: true };
+      }
+      const before = this.snap(), r = this.move(seat, a);
+      if (r.ok) {
+        const bot = !!(this.players[seat] && this.players[seat].bot);
+        if (a.t === 'redraw' || a.t === 'again' || (this.phase === 'end' && a.t !== 'judge')) this.undoStack = [];
+        else { this.undoStack.push({ seat, bot, t: a.t, snap: before }); if (this.undoStack.length > 60) this.undoStack.shift(); }
+      }
+      return r;
+    }
+    move(seat, a) {
       const no = (error) => ({ ok: false, error });
       const isK = this.knower != null && seat === this.knower;
       const t = a.t;
@@ -309,7 +299,12 @@
       if (this.phase === 'role') {
         if (t !== 'claim') return no('First, someone has to be the customer.');
         if (seat < 0 || seat >= this.N) return no('Pick a seat at the table.');
-        this.setUp(seat);
+        if (a.seat != null && a.seat !== seat) {   // a person can sit a bot down as the customer
+          const k = a.seat | 0;
+          if (!this.players[k] || !this.players[k].bot) return no('Only a bot can be volunteered. Everyone else steps up themselves.');
+          if (this.players[seat].bot) return no('Bots don’t pick the customer.');
+          this.setUp(k);
+        } else this.setUp(seat);
         return { ok: true };
       }
 
@@ -323,8 +318,9 @@
         if (!isK) return no('Only the customer picks the lost item.');
         const i = a.i | 0;
         if (i < 0 || i >= 6) return no('Pick one of the six items on your card.');
-        this.secret = WORD_CARDS[this.secretCard][i];
-        this.slots.forEach((s) => { s.secret = norm(s.word) === norm(this.secret); });
+        this.secretItem = CARDS[this.secretCard][i];
+        this.secret = ITEMS[this.secretItem].name;
+        this.slots.forEach((s) => { s.secret = isItem(s.word, this.secretItem); });
         this.phase = 'counter';
         return { ok: true };
       }
@@ -358,9 +354,9 @@
           const w = clean(a.word, RULES.maxWord);
           if (!w) return no('Write something first.');
           if (/\d/.test(w) && !/[a-z]/i.test(w)) return no('Write the name of a thing.');
-          const dup = this.slots.find((o) => o !== sl && o.status !== 'empty' && sameWord(o.word, w));
-          if (dup) return no(dup.word + ' is already on the counter. Every item has to be different.');
-          sl.word = w; sl.status = 'ok'; sl.secret = norm(w) === norm(this.secret); sl.dealt = false; sl.note = null; sl.survived = 0;
+          const dup = this.slots.find((o) => o !== sl && o.status !== 'empty' && (sameWord(o.word, w) || (o.item != null && isItem(w, o.item))));
+          if (dup) return no((dup.dealt ? 'That' : dup.word) + ' is already on the counter. Every item has to be different.');
+          sl.word = w; sl.item = null; sl.status = 'ok'; sl.secret = isItem(w, this.secretItem); sl.dealt = false; sl.note = null; sl.survived = 0;
           return { ok: true };
         }
         if (t === 'unwrite') {
@@ -373,18 +369,19 @@
           if (!isK) return no('Only the customer knows that.');
           const sl = this.slots[a.slot | 0];
           if (!sl || sl.status === 'empty') return no('That tag is empty.');
-          if (norm(sl.word) === norm(this.secret)) return no('That one is your item word for word.');
+          if (isItem(sl.word, this.secretItem)) return no('That one is your item word for word.');
           if (!sl.secret && this.slots.some((o) => o !== sl && o.secret)) return no('Another item on the counter is already yours. Two can’t both be it.');
           sl.secret = !sl.secret;
           return { ok: true };
         }
         if (t === 'redraw') {
           if (!isK) return no('Only the customer has detail cards.');
-          if (this.redrawsLeft <= 0) return no('You’ve already thrown back your hand for this customer.');
-          this.redrawsLeft--;
+          const bot = this.players[seat].bot;   // a bot only knows so much, so it may throw back more than once
+          if (this.redrawsLeft <= 0 && !bot) return no('You’ve already thrown back your hand for this customer.');
+          if (this.redrawsLeft > 0) this.redrawsLeft--;
           const old = this.hand; this.hand = [];
           for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
-          this.clueBag = this.clueBag.concat(old).filter((c) => !this.hand.includes(c));
+          this.clueBag = old.concat(this.clueBag).filter((c) => !this.hand.includes(c));   // thrown-back cards go to the bottom
           return { ok: true };
         }
         if (t === 'clue') {   // "It's like that one: …" — a detail card, its blank, and the wrong item it's true of
@@ -395,7 +392,7 @@
           const fill = clean(a.fill, RULES.maxFill);
           if (!fill) return no('Fill in the blank.');
           if (joined(fill)) return no('One idea per detail: no “and”, “or” or “not” in the blank.');
-          if (namesItem(fill, this.secret)) return no('You can’t name your own item.');
+          if (namesAny(fill, ITEMS[this.secretItem].names)) return no('You can’t name your own item.');
           const an = this.slots[a.anchor];
           if (a.anchor == null || !an) return no('Point at the item on the counter your detail is also true of.');
           if (an.secret) return no('That’s your own item. Point at a wrong one your detail is also true of.');
@@ -432,12 +429,12 @@
 
     // every tag has a ruling: shelve what doesn't fit, file the detail, refill or close the counter
     finishSort() {
-      const p = this.pending, kept = [], shelved = [], anchor = this.slots[p.anchor].word;
+      const p = this.pending, kept = [], shelved = [], an = this.slots[p.anchor], anchor = this.label(an);
       this.slots.forEach((sl, i) => {
-        if (i === p.anchor || sl.status === 'kept') { kept.push(sl.word); sl.status = 'ok'; sl.survived++; }
-        else { shelved.push(sl.word); sl.note = { word: sl.word, why: 'clue' }; sl.status = 'empty'; sl.word = ''; sl.secret = false; sl.survived = 0; }
+        if (i === p.anchor || sl.status === 'kept') { kept.push(this.label(sl)); sl.status = 'ok'; sl.survived++; }
+        else { shelved.push(this.label(sl)); sl.note = { word: this.label(sl), why: 'clue' }; sl.status = 'empty'; sl.word = ''; sl.item = null; sl.dealt = false; sl.secret = false; sl.survived = 0; }
       });
-      this.clues.push({ prompt: p.prompt, fill: p.fill, text: p.text, anchor, kept, shelved });
+      this.clues.push({ card: p.card, prompt: p.prompt, fill: p.fill, text: p.text, anchor, anchorWord: an.word, kept, shelved });
       this.hand.splice(this.hand.indexOf(p.card), 1); this.hand.push(this.drawClue());
       this.pending = null;
       if (this.round >= this.rounds) { this.phase = 'accuse'; this.slots.forEach((sl) => { if (sl.status === 'empty') sl.owner = -1; }); }
@@ -450,7 +447,7 @@
       if (!p || p.agrees.length < this.guessers().length) return;
       this.accused = { word: p.word, by: p.by, round: this.clues.length };
       this.proposal = null;
-      if (norm(p.word) === norm(this.secret)) this.finish(true, 'exact');
+      if (isItem(p.word, this.secretItem)) this.finish(true, 'exact');
       else this.phase = 'judge';
     }
     finish(win, how) {
@@ -459,7 +456,8 @@
       this.phase = 'end';
     }
 
-    botStep() { return false; }
+    botStep() { return Bot ? Bot.step(this) : false; }
+    botDelay() { return 1300; }
     over() { return false; }
 
     view(seat) {
@@ -469,21 +467,27 @@
         round: this.round, rounds: this.rounds, cluesPlayed: this.clues.length, gameNo: this.gameNo, won: this.won, lost: this.lost,
         clues: this.clues.map((c) => ({ text: c.text, prompt: c.prompt, fill: c.fill, anchor: c.anchor, kept: c.kept.slice(), shelved: c.shelved.slice() })),
         pending: this.pending ? { prompt: this.pending.prompt, fill: this.pending.fill, text: this.pending.text, anchor: this.pending.anchor } : null,
-        slots: this.slots.map((s) => ({ word: s.word, owner: s.owner, status: s.status, survived: s.survived, dealt: s.dealt, note: s.note, secret: (isK || open) ? s.secret : undefined })),
+        slots: this.slots.map((s) => ({ word: s.dealt ? '' : s.word, label: s.status === 'empty' ? '' : this.label(s), pic: !!s.dealt && s.status !== 'empty', owner: s.owner, status: s.status, survived: s.survived, dealt: s.dealt, note: s.note, secret: (isK || open) ? s.secret : undefined })),
         ready: this.counterReady(),
         proposal: this.proposal ? { word: this.proposal.word, by: this.proposal.by, agrees: this.proposal.agrees.slice() } : null,
         accused: this.accused, result: this.result,
         maxWord: RULES.maxWord, maxFill: RULES.maxFill,
       };
-      if (isK || open) v.secret = this.secret;
-      if (isK && this.phase === 'pick') v.card = WORD_CARDS[this.secretCard].slice();
+      v.canUndo = this.undoFor(seat) >= 0;
+      if ((isK || open) && this.secretItem != null) { v.secretPic = ITEMS[this.secretItem].pic; v.secretNames = ITEMS[this.secretItem].names.slice(); }
+      if (open) v.secret = this.secret;
+      if (isK && this.phase === 'pick') v.card = CARDS[this.secretCard].map((i) => ITEMS[i].pic);
       if (isK) { v.hand = this.hand.map((i) => ({ id: i, prompt: CLUES[i] })); v.redrawsLeft = this.redrawsLeft; }
-      if (open) v.card = WORD_CARDS[this.secretCard].slice();
+      if (open) { v.card = CARDS[this.secretCard].map((i) => ITEMS[i].pic); v.cardHit = CARDS[this.secretCard].indexOf(this.secretItem); }
       return v;
     }
   }
 
-  const api = { Game, RULES, CLUES, WORD_CARDS, sameWord, norm, fillClue, joined, namesItem };
+  const SNAP = ['rs', 'phase', 'suggested', 'knower', 'secret', 'secretItem', 'secretCard', 'openCard', 'hand', 'redrawsLeft', 'round', 'clues', 'pending', 'wrote', 'slots', 'proposal', 'accused', 'result', 'gameNo', 'won', 'lost', 'cardBag', 'clueBag'];
+  const api = { Game, RULES, CLUES, ITEMS, CARDS, WORD_CARDS, sameWord, norm, fillClue, joined, namesItem, namesAny, itemOf, isItem };
+  const makeBot = NODE ? require('./bot.js') : root.LostAndFoundBot;
+  const Bot = makeBot ? makeBot(api) : null;
+  api.Bot = Bot;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LostAndFound = api;
 })(typeof window !== 'undefined' ? window : globalThis);
