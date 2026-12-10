@@ -8,12 +8,11 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // the decks
-assert(D.SENTENCES.length === 175, '175 sentence cards');
-assert(D.SENTENCES.every((s) => s.text.split('★').length === 2 && s.text.split('___').length === 2), 'every sentence has one ★ and one blank');
-assert(new Set(D.SENTENCES.map((s) => s.text)).size === 175, 'no sentence twice');
-const by = (t) => D.SENTENCES.filter((s) => s.type === t).length;
-assert(by('opening') === 35 && by('middle') === 105 && by('ending') === 35, 'five six-player games of each type');
-assert(D.SENTENCES.every((s) => !/\b(a|an) ★/i.test(s.text)), 'no “a ★”: a/an would be wrong for half the words');
+assert(D.STORIES.length === 35, '35 story cards: five games without a repeat');
+assert(D.STORIES.every((st) => st.title.includes('★') && st.lines.length === 5), 'a title with the secret word, and five lines');
+assert(D.STORIES.every((st) => st.lines.every((l) => l.text.split('___').length === 2 && l.text.split('★').length <= 2)), 'one blank a line, the secret word at most once');
+assert(D.STORIES.every((st) => st.lines.every((l) => !/\b(a|an) (★|___)/i.test(l.text))), 'no “a ★” or “a ___”: a/an would be wrong for half the words');
+assert(new Set(D.STORIES.map((st) => st.title)).size === 35, 'no story twice');
 const all = D.WORD_CARDS.flat();
 assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 6), '50 cards of six');
 assert(new Set(all.map(D.norm)).size === 300, 'no secret word twice');
@@ -29,9 +28,9 @@ const WORDS = ['grumpy', 'loudly', 'erupt', 'lava', 'sparkly', 'quickly', 'swim'
 let games = 0, rounds = 0, refused = 0, early = 0, late = 0, misses = 0, judged = 0;
 const dist = {};
 for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
+  let game = null, seen = new Set();
   for (let g = 0; g < G; g++) {
-    const game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'P' + i })), {});
-    const seen = new Set();
+    if (g % 5 === 0) { game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'P' + i })), {}); seen = new Set(); }   // five games in a row at one table see every story once
     let steps = 0;
     while (game.phase !== 'over') {
       assert(++steps < 2000, 'game stuck in ' + game.phase);
@@ -46,11 +45,12 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       if (game.phase === 'pick') {
         assert(!game.act(W[0], { t: 'pick', i: 0 }).ok, 'a writer picked the number');
         assert(r(gs, { t: 'pick', i: Math.floor(Math.random() * 6) }).ok, 'pick');
-        const K = (n - 1) * (n === 3 ? 2 : 1);
-        assert(game.slots.length === K, 'dealt ' + game.slots.length + ' cards at ' + n + ' players');
-        assert(game.slots[0] && D.SENTENCES[game.slots[0].card].type === 'opening' && D.SENTENCES[game.slots[K - 1].card].type === 'ending', 'story order');
+        const K = (n - 1) * (n === 3 ? 2 : 1), lines = game.slots.map((s) => s.line);
+        assert(game.slots.length === K, 'dealt ' + game.slots.length + ' lines at ' + n + ' players');
+        assert(JSON.stringify(lines) === JSON.stringify({ 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] }[K]), 'lines ' + lines + ' for ' + K + ' clues');
         assert(game.slots.every((s, k) => s.writer === W[k % W.length] && s.writer !== gs), 'dealt clockwise from the guesser');
-        for (const s of game.slots) { assert(!seen.has(s.card), 'a sentence card came up twice in one game'); seen.add(s.card); }
+        assert(game.view(gs).title === undefined && game.view(W[0]).title === undefined, 'the title stays hidden while the writers write');
+        assert(!seen.has(game.story), 'a story came up twice in five games'); seen.add(game.story);
       } else if (game.phase === 'write') {
         const open = game.slots.map((s, k) => k).filter((k) => !game.slots[k].word);
         const k = pick(open), s = game.slots[k];
@@ -93,7 +93,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
     assert(game.stars === game.history.reduce((a, h) => a + h.stars, 0) && game.stars <= game.maxStars(), 'star total');
     assert(game.view(0).rank, 'a rank at the end');
     dist[game.view(0).rank] = (dist[game.view(0).rank] || 0) + 1;
-    assert(game.act(0, { t: 'again' }).ok && game.phase === 'pick' && game.round === 1 && game.stars === 0, 'play again');
+    if (g % 5 < 4) assert(game.act(0, { t: 'again' }).ok && game.phase === 'pick' && game.round === 1 && game.stars === 0, 'play again');
     games++;
   }
 }
@@ -114,7 +114,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       if (before !== 'result' && game.phase === 'result') {
         const h = game.history[game.history.length - 1];
         upAt += h.at / h.of; h.stars === 2 ? early++ : h.stars === 1 ? late++ : miss++;
-        for (const s of game.slots) { written++; if (D.VAGUE[D.SENTENCES[s.card].pos].includes(s.word)) vague++; assert(!D.wordWhy(s.word, game.secret), 'a bot wrote an illegal word: ' + s.word + ' for ' + game.secret); }
+        for (const s of game.slots) { written++; if (D.VAGUE[D.STORIES[game.story].lines[s.line].pos].includes(s.word)) vague++; assert(!D.wordWhy(s.word, game.secret), 'a bot wrote an illegal word: ' + s.word + ' for ' + game.secret); }
       }
     }
     stars += game.stars; ranks[game.view(0).rank] = (ranks[game.view(0).rank] || 0) + 1;

@@ -243,7 +243,7 @@ A.lostfound = (() => {
     <div class="by" style="color:#FBEFD8;bottom:3.6%">by Darren Don</div>`,
   };
 })();
-/* Rad Libs: three sentence-card backs, then the story they make, with the secret word blanked out */
+/* Rad Libs: three blanks from a story card's back, then the line they make, with the secret word blanked out */
 A.radlibs = (() => {
   const rays = Array.from({ length: 18 }, (_, i) => { const a0 = (i * 20) * Math.PI / 180, a1 = (i * 20 + 9) * Math.PI / 180, R = 90;
     return `<path d="M50 50 L${50 + R * Math.cos(a0)} ${50 + R * Math.sin(a0)} L${50 + R * Math.cos(a1)} ${50 + R * Math.sin(a1)}Z" fill="#3A2C66" opacity=".55"/>`; }).join('');
@@ -258,7 +258,7 @@ A.radlibs = (() => {
   return {
     bg: 'radial-gradient(120% 90% at 40% 35%,#4A3A80,#1C1433)',
     svg: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2A1F4D"/>${rays}
-      ${card(8.5, -5, '#2E9A6B', 'OPENING', 'Noun', 'A thing', 0)}${card(38.5, 0, '#E07A1F', 'MIDDLE', 'Adjective', 'What’s it like?', 1)}${card(68.5, 5, '#3E7CC4', 'ENDING', 'Verb', 'What does it do?', 2)}
+      ${card(8.5, -5, '#2E9A6B', 'LINE 1', 'Noun', 'A thing', 0)}${card(38.5, 0, '#E07A1F', 'LINE 2', 'Adjective', 'What’s it like?', 1)}${card(68.5, 5, '#3E7CC4', 'LINE 3', 'Verb', 'What does it do?', 2)}
       <g><path d="M13 65 H87 Q90 65 90 68 V79 Q90 82 87 82 H30 L22 88 L23.5 82 H13 Q10 82 10 79 V68 Q10 65 13 65Z" fill="#FFF4E2"/>
         <text x="15" y="75.4" font-family="Figtree,Jost,sans-serif" font-weight="600" font-size="4.6" fill="#241B33">The</text>
         <g transform="rotate(-2 34.4 73.6)"><rect x="24.6" y="70.4" width="19.6" height="6.6" rx="1.2" fill="#16111F"/><text x="34.4" y="75.3" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="3.9" letter-spacing=".5" fill="#fff">BLANK</text></g>

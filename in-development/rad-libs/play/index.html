@@ -41,7 +41,7 @@
   .fill{font-weight:700;color:var(--pc);border-bottom:2.5px solid var(--pc);padding:0 .08em}
   .p-noun{--pc:var(--noun)}.p-adjective{--pc:var(--adjective)}.p-verb{--pc:var(--verb)}.p-adverb{--pc:var(--adverb)}
 
-  /* sentence cards: the back shows only the type and the part of speech */
+  /* story lines: face down, a line shows only its number and the part of speech its blank needs */
   .story{display:flex;flex-direction:column;gap:10px}
   .scard{position:relative;border-radius:14px;min-height:92px;display:flex;flex-direction:column}
   .scard.back{background:var(--pc);color:#fff;padding:12px 14px 12px 16px;box-shadow:0 4px 0 rgba(36,27,51,.25);overflow:hidden}
@@ -57,6 +57,9 @@
   .scard.face .ty .who{font:600 13px/1 Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--t-ink)}
   .log .miss{font:800 10.5px/1 Archivo,Jost,sans-serif;letter-spacing:.12em;background:var(--secretbar);color:#fff;padding:4px 6px;border-radius:4px}
   .scard.face .tx{font:500 clamp(18px,2.6vw,22px)/1.45 Figtree,Jost,sans-serif;margin-top:6px}
+  .stitle{background:var(--t-mast);color:var(--sun);border-radius:14px;padding:14px 18px;font:400 clamp(20px,3.4vw,28px)/1.25 "Bagel Fat One",Jost,sans-serif;box-shadow:0 4px 0 rgba(36,27,51,.25)}
+  .stitle small{display:block;font:800 11px/1 Archivo,Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#FFF4E2;opacity:.75;margin-bottom:8px}
+  .stitle .secretbar{font-size:.62em;vertical-align:.18em}
   .scard.next{outline:3px dashed var(--t-accent);outline-offset:3px}
   .scard.mine{flex-direction:column;gap:10px}
   .scard.mine form{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
@@ -116,7 +119,6 @@
   const snd = (n) => { try { T && T.sound(n); } catch (e) {} };
   const name = (v, s) => (v.players[s] ? v.players[s].name : 'Seat ' + (s + 1)).replace(/\s*\(bot\)$/, '');
   const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat && name(v, s) !== 'You' ? ' (you)' : '') + '</span>';
-  const TYPE = { opening: 'Opening', middle: 'Middle', ending: 'Ending' };
   const starStr = (n) => (n ? '★'.repeat(n) : '—');
 
   // a face-up sentence: BLANK where the secret word goes (or the word itself once the round is over), the writer's word in its colour
@@ -126,6 +128,13 @@
     return sl.text.split(/(★|___)/).map((part) => (part === '★' ? bar : part === '___' ? '<span class="fill">' + esc(sl.word) + '</span>' : esc(part))).join('');
   }
 
+
+  // the story's title, with the black bar (or, once the round is over, the secret word) for the ★
+  function titleHTML(v, secret) {
+    if (!v.title) return '';
+    const bar = secret ? '<span class="secretbar shown">' + esc(secret) + '</span>' : '<span class="secretbar">BLANK</span>';
+    return '<div class="stitle"><small>Story card</small>' + v.title.split('★').map(esc).join(bar) + '</div>';
+  }
 
   /* What you're typing lives here, not in the page, so a new view (someone else acted) never wipes it. */
   const ui = { key: '', drafts: {}, why: {}, guess: '', last: null };
@@ -167,21 +176,21 @@
       rows.push(h ? '<li><span>' + r + '. ' + who(v, h.guesser) + ' · <span class="w">' + esc(h.secret) + '</span></span><span class="stars">' + (h.stars ? '★'.repeat(h.stars) : '<span class="miss">BLANK</span>') + '</span></li>'
         : '<li class="blank"><span>' + r + '.' + (r === v.round && v.phase !== 'over' ? ' ' + esc(name(v, v.guesser)) + ', now' : '') + '</span><span></span></li>');
     }
-    return '<div class="panel"><h3>The rounds</h3><ol class="log">' + rows.join('') + '</ol><p class="muted" style="margin-top:8px">Right with a card still face down: ' + starStr(v.early) + '. Right after the last card: ' + starStr(v.late) + '.</p></div>';
+    return '<div class="panel"><h3>The rounds</h3><ol class="log">' + rows.join('') + '</ol><p class="muted" style="margin-top:8px">Right with a line still unread: ' + starStr(v.early) + '. Right after the last line: ' + starStr(v.late) + '.</p></div>';
   }
 
-  /* ---- sentence cards */
+  /* ---- the story card's lines */
   function backHTML(v, sl, k, extra) {
     const P = R.POS[sl.pos];
-    return '<div class="scard back p-' + sl.pos + (extra || '') + '"><span class="ty">' + (k + 1) + ' · ' + TYPE[sl.type] + '</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>' +
+    return '<div class="scard back p-' + sl.pos + (extra || '') + '"><span class="ty">' + 'Line ' + sl.line + '</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>' +
       '<span class="by c' + sl.writer + '"><span class="pip"></span>' + esc(name(v, sl.writer)) + (sl.writer === v.seat && name(v, sl.writer) !== 'You' ? ' (you)' : '') + (v.phase === 'write' && sl.done ? ' <span class="ok">✓</span>' : '') + '</span></div>';
   }
   function faceHTML(v, sl, k, secret) {
-    return '<div class="scard face p-' + sl.pos + '" data-k="c' + k + '"><span class="ty"><span>' + (k + 1) + ' · ' + TYPE[sl.type] + ' · ' + R.POS[sl.pos].label + '</span>' + who(v, sl.writer, true) + '</span><span class="tx">' + sentenceHTML(sl, secret) + '</span></div>';
+    return '<div class="scard face p-' + sl.pos + '" data-k="c' + k + '"><span class="ty"><span>' + 'Line ' + sl.line + ' · ' + R.POS[sl.pos].label + '</span>' + who(v, sl.writer, true) + '</span><span class="tx">' + sentenceHTML(sl, secret) + '</span></div>';
   }
   function mineHTML(v, sl, k) {
     const P = R.POS[sl.pos];
-    const top = '<span class="ty">' + (k + 1) + ' · ' + TYPE[sl.type] + ' · Your card</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>';
+    const top = '<span class="ty">' + 'Line ' + sl.line + ' · Yours</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>';
     if (sl.done) return '<div class="scard back mine p-' + sl.pos + '">' + top + '<div class="locked"><b>' + esc(sl.word) + '</b><button class="tiny" data-unwrite="' + k + '">Change it</button></div></div>';
     return '<div class="scard back mine p-' + sl.pos + '">' + top +
       '<form data-write="' + k + '"><input class="rl-in" data-f="w' + k + '" data-draft="' + k + '" maxlength="' + v.maxWord + '" placeholder="One ' + P.label.toLowerCase() + '" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(ui.drafts[k] || '') + '"><button class="dt-btn" type="submit">Lock it in</button></form>' +
@@ -202,14 +211,14 @@
   function writeHTML(v) {
     if (v.isGuesser) {
       const done = v.slots.filter((s) => s.done).length;
-      return head(v, 'The writers are writing') + '<div class="stage"><div class="side"><div class="quiet">Your number was <b>' + (v.pick + 1) + '</b>. Each writer can see only the back of their card: whether it starts, ends or sits in the middle of the story, and what kind of word goes in it. ' + done + ' of ' + v.slots.length + ' written.</div>' +
+      return head(v, 'The writers are writing') + '<div class="stage"><div class="side"><div class="quiet">Your number was <b>' + (v.pick + 1) + '</b>. The story card is face down. Each writer can see only which line is theirs and what kind of word its blank needs. ' + done + ' of ' + v.slots.length + ' written.</div>' +
         '<div class="story">' + v.slots.map((s, k) => backHTML(v, s, k)).join('') + '</div></div><aside class="side">' + sideHTML(v) + '</aside></div>';
     }
     const mine = v.slots.map((s, k) => [s, k]).filter(([s]) => s.writer === v.seat);
     const others = v.slots.map((s, k) => [s, k]).filter(([s]) => s.writer !== v.seat);
     return head(v, mineOpen(v) ? 'Write a word about the secret word' : 'Waiting on the other writers') +
       '<div class="stage"><div class="side">' +
-        '<div class="secret"><div><small>The secret word</small><b>' + esc(v.secret) + '</b></div><span class="hush">Don’t say it! Write one word that points at it. You can’t see the sentence it goes into.</span></div>' +
+        '<div class="secret"><div><small>The secret word</small><b>' + esc(v.secret) + '</b></div><span class="hush">Don’t say it! Write one word that points at it. You can’t see the story it goes into.</span></div>' +
         '<div class="story">' + mine.map(([s, k]) => mineHTML(v, s, k)).join('') + '</div>' +
         '<p class="muted">One word only: no proper nouns, and no form of the secret word. Adverbs usually end in -ly.</p>' +
         (others.length ? '<div class="story">' + others.map(([s, k]) => backHTML(v, s, k)).join('') + '</div>' : '') +
@@ -225,21 +234,21 @@
     } else if (G) {
       const worth = left ? v.early : v.late;
       ctl = '<div class="panel guess"><h3>Read it out loud</h3>' +
-        (left ? '<p class="muted" style="margin-bottom:10px">Flip the next card and read it to the table, saying “BLANK” for the black bar.</p><button class="dt-btn go" data-flip>Flip card ' + (v.flipped + 1) + ' of ' + n + '</button>' : '<p class="muted">That’s the whole story.</p>') +
+        (left ? '<p class="muted" style="margin-bottom:10px">' + (v.flipped ? 'Turn over the next line and read it to the table' : 'Read the title out loud, then turn over the first line') + ', saying “BLANK” for the black bar.</p><button class="dt-btn go" data-flip>Read line ' + v.slots[v.flipped].line + '</button>' : '<p class="muted">That’s the whole story.</p>') +
         (v.flipped ? '<div style="margin-top:14px"><span class="worth">A right guess now: ' + starStr(worth) + '</span><form data-guess><input class="rl-in" data-f="guess" data-guessin maxlength="' + v.maxGuess + '" placeholder="What’s the BLANK?" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(ui.guess) + '"><button class="dt-btn' + (left ? '' : ' go') + '" type="submit">Guess</button></form><p class="muted" style="margin-top:8px">One guess. Wrong is no stars.' + (left ? ' Wait for more cards and a right guess is ' + starStr(v.late) + '.' : '') + '</p></div>' : '') + '</div>';
     } else {
       ctl = '<div class="panel"><h3>The secret word</h3><p class="big-q">' + esc(v.secret) + '</p><p class="muted">' + who(v, v.guesser) + ' is reading the story out loud' + (v.flipped ? ' and can guess at any time' : '') + '. No hints!</p></div>';
     }
     const title = judging ? (G ? 'Checking your guess…' : 'Does it count?') : G ? (v.flipped ? 'What’s the BLANK?' : 'Read the story') : 'Story time';
-    return head(v, title) + '<div class="stage"><div class="side"><div class="story">' + cards + '</div></div><aside class="side">' + ctl + sideHTML(v) + '</aside></div>';
+    return head(v, title) + '<div class="stage"><div class="side"><div class="story">' + titleHTML(v, null) + cards + '</div></div><aside class="side">' + ctl + sideHTML(v) + '</aside></div>';
   }
   function resultHTML(v) {
     const r = v.result, g = v.guess, last = v.round >= v.rounds;
-    const line = r.win ? (g.early ? 'Guessed with ' + (g.at === 1 ? 'one card' : g.at + ' cards') + ' face up, before the end of the story.' : 'Guessed after the whole story.') + (r.how === 'judged' ? ' The writers counted <b>' + esc(g.word) + '</b>.' : '')
+    const line = r.win ? (g.early ? 'Guessed after ' + (g.at === 1 ? 'one line' : g.at + ' lines') + ', before the end of the story.' : 'Guessed after the whole story.') + (r.how === 'judged' ? ' The writers counted <b>' + esc(g.word) + '</b>.' : '')
       : 'The guess was <b>' + esc(g.word) + '</b>.';
     return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? '+' + starStr(r.stars) : 'Drew a BLANK') + '</span><p>The secret word was <b>' + esc(v.secret) + '</b>.</p><p class="muted" style="margin-top:6px">' + line + '</p>' +
       '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-next>' + (last ? 'See the final score' : 'Next round: ' + esc(name(v, (v.guesser + 1) % v.players.length)) + ((v.guesser + 1) % v.players.length === v.seat && name(v, v.seat) !== 'You' ? ' (you)' : '') + ' guesses') + '</button></div></div>' +
-      '<div class="stage"><div class="side"><h3 style="margin:0;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-muted)">The whole story</h3><div class="story">' + v.slots.map((s, k) => faceHTML(v, s, k, v.secret)).join('') + '</div></div><aside class="side">' + sideHTML(v) + '</aside></div>';
+      '<div class="stage"><div class="side"><h3 style="margin:0;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-muted)">The whole story</h3><div class="story">' + titleHTML(v, v.secret) + v.slots.map((s, k) => faceHTML(v, s, k, v.secret)).join('') + '</div></div><aside class="side">' + sideHTML(v) + '</aside></div>';
   }
   function overHTML(v) {
     const scale = v.ranks.map(([min, t], i) => { const lo = Math.ceil(min * v.maxStars / 14), hi = i ? Math.ceil(v.ranks[i - 1][0] * v.maxStars / 14) - 1 : v.maxStars; return '<li class="' + (t === v.rank ? 'on' : '') + '"><span>' + esc(t) + '</span><span>' + (lo === hi ? lo : lo + '–' + hi) + '</span></li>'; }).join('');
@@ -283,9 +292,9 @@
     render,
     rules:
       '<p><b>One player guesses, everyone else writes.</b> The guesser picks a number from 1 to 6 on a word card they can’t see. Everyone else sees the secret word.</p>' +
-      '<p><b>Write blind.</b> Each writer gets a sentence card face down and sees only its back: whether it’s the Opening, a Middle or the Ending of the story, and the kind of word it needs (a noun, adjective, verb or adverb). Write one word that points at the secret word. With three players, each writer writes two cards.</p>' +
-      '<p><b>Story time.</b> The guesser flips the cards in order and reads the story out loud, saying “BLANK” wherever the secret word goes: “Nobody at the family reunion expected the BLANK to be so <u>grumpy</u>.”</p>' +
-      '<p><b>Guess early for more.</b> After any card, the guesser can guess once. Right with a card still face down is two stars, right after the whole story is one, and wrong is none. The guesser moves one seat each round; after seven rounds, see how rad you were.</p>' +
+      '<p><b>Write blind.</b> A story card comes up face down. Its back lists only the blanks, one for each of its five lines: “1 Adjective · 2 Noun · 3 Verb…”. Each writer takes a line and writes one word that points at the secret word, without seeing the story. With fewer than five writers, skip line 4, then line 2: the story still makes sense. With three players, each writer writes two lines.</p>' +
+      '<p><b>Story time.</b> The guesser turns the card over and reads the title, then the story one line at a time, saying “BLANK” wherever the secret word goes: “The BLANK hadn’t been to the dentist in years, and its smile was looking pretty <u>grumpy</u>.”</p>' +
+      '<p><b>Guess early for more.</b> After any line, the guesser can guess once. Right with a line still unread is two stars, right after the whole story is one, and wrong is none. The guesser moves one seat each round; after seven rounds, see how rad you were.</p>' +
       '<p><b>Bots or friends.</b> Play against bots right here, or host a table, share the code, and play with everyone on a call so the guesser can read the story out loud.</p>',
   });
 })();

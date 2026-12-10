@@ -1,16 +1,18 @@
 /* Rad Libs — rules engine and bots.
    A cooperative fill-in-the-blank party game. One player is the guesser; everyone else secretly writes one
-   word onto a sentence card without seeing the sentence, and the guesser reads the finished story aloud,
-   saying "BLANK" wherever the secret word goes. Runs in the host's browser through the shared table
+   word into a story without seeing it, and the guesser reads the finished story aloud, saying "BLANK"
+   wherever the secret word goes. Runs in the host's browser through the shared table
    (assets/js/dev-table.js) and in node for sim.js.
 
    Each round:
      1. The guesser picks a number from 1 to 6 on a word card they can't see. Everyone else sees the word.
-     2. Sentence cards are dealt face down to the writers in story order, clockwise from the guesser:
-        one Opening, Middles, one Ending. A writer sees only the card's back (Opening/Middle/Ending and the
-        part of speech) and writes one word about the secret word. With 3 players each writer takes two.
-     3. The guesser flips the cards one at a time and reads the story. After any card they may guess:
-        right with a card still face down is 2 stars, right after the last card is 1, wrong is 0.
+     2. A story card comes up face down: a title and five lines, each line with one blank. Its back lists
+        only the blanks ("1 Adjective · 2 Noun · …"). Lines 2 and 4 can be skipped and the story still makes
+        sense, so a round uses 5, 4 or 3 lines, one for every clue: with 5 clues all of them, with 4 all but
+        line 4, with 3 only lines 1, 3 and 5. The lines are dealt clockwise from the guesser; each writer
+        writes one word about the secret word for each of theirs. With 3 players each writer takes two.
+     3. The guesser reads the title, then one line at a time. After any line they may guess: right with a
+        line still unread is 2 stars, right after the last line is 1, wrong is 0.
    Seven rounds; the table compares its stars with the scale in RANKS. A guess that isn't spelled like the
    secret word goes to the writers, who say whether it's the same thing. Every tunable number is in RULES.
    Bots write from CLUES (a short word list for every secret word) and guess by scoring every secret word
@@ -22,7 +24,8 @@
     rounds: 7,             // rounds in a game; the guesser moves one seat left each round
     early: 2,              // stars for a right guess with at least one card still face down
     late: 1,               // stars for a right guess after every card is face up
-    cardsPerWriter: (n) => (n === 3 ? 2 : 1),   // 3 players: each writer writes two cards
+    cluesPerWriter: (n) => (n === 3 ? 2 : 1),   // 3 players: each writer writes two lines
+    skippable: [3, 1],     // with fewer than 5 clues, drop line 4 first, then line 2 (0-based 3 and 1)
     maxWord: 24,           // longest word a writer can write
     maxGuess: 32,          // longest guess
     // bots
@@ -39,189 +42,226 @@
     adverb: { label: 'Adverb', ask: 'How? (-ly)' },
   };
 
-  /* The 175 sentence cards: enough for five games at six players with no card twice. ★ is the secret word
-     (read as BLANK), ___ is the writer's blank. Kept in step with Darren's Rad Libs sentence card sheet.
-     O = Opening, M = Middle, E = Ending; n/a/v/d = noun, adjective, verb, adverb. */
-  const SENTENCES = `
-O|a|Nobody at the family reunion expected the ★ to be so ___.
-O|a|Ladies and gentlemen, please welcome to the stage the extremely ___ ★!
-O|a|It was a dark and stormy night, and the ★ was feeling ___.
-O|a|Our story begins in a small town, where the ★ was famous for being ___.
-O|n|Once upon a time, the ★ walked into a bar carrying the ___.
-O|n|The ★ woke up one morning and realized it had swallowed the ___.
-O|n|Every Tuesday, the ★ met the ___ for brunch.
-O|v|For years, the ★ dreamed of one thing: to ___ on live television.
-O|v|Doctors told the ★ it would never ___ again.
-O|v|The ★ only had one rule: never ___ before noon.
-O|d|On the first day of school, the ★ walked into homeroom ___.
-O|d|The ★ arrived at the wedding ___, which nobody appreciated.
-O|a|Experts agree the ★ has always been a little ___.
-O|a|The ★ had just turned forty and was feeling surprisingly ___.
-O|a|Good evening, and welcome to the news at six. Tonight’s top story: the dangerously ___ ★.
-O|a|Nobody wanted to sit next to the ★ on the plane, because it was so ___.
-O|a|On the first day of summer camp, the ★ was voted Most ___.
-O|a|Every family has one relative who is a bit too ___, and ours is the ★.
-O|a|The ★ looked in the mirror and whispered, “Today, I will be ___.”
-O|n|It all started when the ★ found the ___ in the back of the fridge.
-O|n|The ★ had saved up for years to buy the ___.
-O|n|Long ago, the ★ was raised in the forest by the ___.
-O|n|On its first day at the new job, the ★ was assigned to work with the ___.
-O|n|At the yard sale, the ★ was being sold as a set with the ___.
-O|n|Legend says the ★ was born inside the ___.
-O|v|All the ★ ever wanted was to ___ at the Olympics.
-O|v|The ★ set three alarms so it could ___ before sunrise.
-O|v|The ★ was the first in its family to ___ professionally.
-O|v|Ever since it was little, the ★ was told it could not ___.
-O|v|The ★ moved to the big city to ___ on Broadway.
-O|v|On New Year’s Eve, the ★ made a resolution to ___ less.
-O|d|The ★ signed up for the spelling bee ___.
-O|d|The ★ boarded the cruise ship ___ and waved goodbye.
-O|d|On the morning of the big game, the ★ stretched ___.
-O|d|The ★ opened its birthday presents ___ while everyone watched.
-M|n|Things got worse when the ★ was banned from the all-you-can-eat buffet for hiding the ___ in its pants.
-M|n|Around lunchtime, the ★ traded its entire life savings for the ___.
-M|n|The neighbors complained that the ★ kept leaving the ___ on their lawn.
-M|n|Without warning, the ★ was chased down the highway by the ___.
-M|n|At the PTA meeting, the ★ gave a forty-slide presentation about the ___.
-M|n|To the ★’s horror, the ___ showed up wearing the same outfit.
-M|n|The police found the ★ asleep in the produce aisle, hugging the ___.
-M|n|Then the ★ started a podcast, and the only guest was the ___.
-M|n|Later that night, the ★ tried to sneak into the movies hidden inside the ___.
-M|n|At the pet store, the ★ insisted on adopting the ___.
-M|n|Then the ★ tried to return the ___ without a receipt.
-M|n|By dinnertime, the ★ had built a shrine to the ___ in the garage.
-M|n|Meanwhile, the ★ lost a staring contest to the ___.
-M|n|The ★ got a tattoo of the ___ on its lower back.
-M|n|Later, the ★ ran for class president against the ___.
-M|n|At the museum, the ★ was mistaken for the ___ and put on display.
-M|n|The ★ was asked to leave the library for reading out loud to the ___.
-M|n|Things got awkward when the ★ invited the ___ to prom.
-M|n|The ★ spent the whole afternoon arguing with the ___ about taxes.
-M|n|Then the ★ got stuck in an elevator with the ___.
-M|n|At the zoo, the ★ climbed into the enclosure to hug the ___.
-M|n|Around midnight, the ★ called its ex, the ___.
-M|n|Without asking, the ★ borrowed the ___ and never gave it back.
-M|n|During the camping trip, the ★ was carried off by the ___.
-M|n|The ★ tried to pay for groceries with the ___.
-M|n|At the science fair, the ★ entered the ___ and somehow won.
-M|n|Then the ★ adopted the ___ and named it Kevin.
-M|n|Halfway through the flight, the ★ demanded to speak to the ___.
-M|n|That weekend, the ★ wrote a very long love letter to the ___.
-M|n|To impress its date, the ★ bought the ___ an expensive dinner.
-M|n|At the haunted house, the ★ was frightened by the ___.
-M|n|The ★’s landlord found the ___ living in its closet.
-M|v|Meanwhile, the ★ signed up for a community college class on how to ___.
-M|v|At the job interview, the ★ was asked to ___ for the hiring manager.
-M|v|Everyone gasped when the ★ began to ___ in the middle of the church service.
-M|v|Of course, the ★ refused to ___ without a full marching band.
-M|v|Later, the ★ was caught trying to ___ in the hotel pool.
-M|v|The ★ hired a personal trainer just to learn how to ___ properly.
-M|v|Grandma always said the ★ would ___ someday, and Grandma was right.
-M|v|Then, live on the evening news, the ★ started to ___ and would not stop.
-M|v|At the talent show, the ★ attempted to ___ blindfolded.
-M|v|Then the ★ tried to ___ during a moment of silence.
-M|v|At the wedding reception, the ★ grabbed the microphone and began to ___.
-M|v|Nobody could stop the ★ once it started to ___ at the buffet.
-M|v|Meanwhile, the ★ posted a video teaching people how to ___.
-M|v|The lifeguard blew the whistle because the ★ kept trying to ___.
-M|v|At the parent-teacher conference, the ★ suddenly decided to ___.
-M|v|The ★ promised the judge it would never ___ in public again.
-M|v|On the first date, the ★ tried very hard not to ___.
-M|v|The ★ was kicked out of yoga class for trying to ___.
-M|v|For its science project, the ★ taught a hamster to ___.
-M|v|At the airport, security asked the ★ to ___ one more time.
-M|v|The ★ went viral for trying to ___ on a trampoline.
-M|v|Then the ★ snuck into the neighbor’s backyard to ___.
-M|v|In the middle of math class, the ★ stood up to ___.
-M|v|The ★ was fined fifty dollars for trying to ___ on the subway.
-M|v|At the library, the ★ got shushed for trying to ___.
-M|v|The coach told the ★ it needed to ___ harder.
-M|v|Before bed, the ★ likes to ___ for twenty minutes.
-M|v|The ★ entered a contest to see who could ___ the longest.
-M|a|By noon, the ★ had gotten so ___ that the mayor declared a state of emergency.
-M|a|Meanwhile, the ★ joined a dating app and described itself as “fun, loyal, and ___.”
-M|a|Sadly, the ★ was not ___ enough to sit at the cool kids’ lunch table.
-M|a|At the talent show, the judges called the ★ “the most ___ thing we’ve ever seen.”
-M|a|The ★’s therapist gently suggested it was being a little too ___.
-M|a|Things took a turn when the ★ got a haircut that made it look extremely ___.
-M|a|One online review simply read: “The ★ was ___. Two stars.”
-M|a|Somehow, the ★ was even more ___ in person.
-M|a|By the end of the day, the ★ was so ___ that its own mother didn’t recognize it.
-M|a|The ★’s new roommate described it as “kind of ___.”
-M|a|Things went downhill when the ★ drank three energy drinks and became incredibly ___.
-M|a|At the job interview, the ★ said its greatest weakness was being too ___.
-M|a|Even the substitute teacher thought the ★ was way too ___.
-M|a|The ★ dyed its hair and suddenly looked very ___.
-M|a|The doctor took one look at the ★ and said, “Wow, that’s ___.”
-M|a|After the makeover, the ★ felt fresh, confident, and ___.
-M|a|Nobody had ever seen the ★ looking so ___.
-M|a|Unfortunately, the ★ was far too ___ to fit through the drive-thru.
-M|a|On the class trip, the ★ was the most ___ one on the bus.
-M|a|The ★’s grandma knitted it a sweater that said “Certified ___.”
-M|a|The fortune teller warned the ★ that it would soon become ___.
-M|a|The ★ tried a new face cream and woke up looking ___.
-M|a|The ★ was so ___ that the neighbors started a petition.
-M|a|At the family barbecue, Uncle Rick called the ★ “a little too ___.”
-M|a|The ★ failed its driving test for being too ___.
-M|a|The ★ got a job at the mall but was fired for being too ___.
-M|a|The ★ showed up to the costume party dressed as something ___.
-M|a|The ★’s morning smoothie made it feel extra ___.
-M|d|Then the ★ slow-danced ___ with the vice principal.
-M|d|When the fire alarm went off, the ★ left the building ___.
-M|d|At the DMV, the ★ waited in line ___ for six hours.
-M|d|The ★ ate an entire rotisserie chicken ___ in the parking lot.
-M|d|During the family photo, the ★ smiled ___.
-M|d|The ★ read the bedtime story ___.
-M|d|Then the ★ parallel parked ___ in front of the whole neighborhood.
-M|d|The ★ sang the national anthem ___ at the ballgame.
-M|d|At the spa, the ★ relaxed ___ in the mud bath.
-M|d|The ★ ordered a large coffee ___.
-M|d|When nobody was looking, the ★ climbed the flagpole ___.
-M|d|The ★ apologized to the neighbors ___.
-M|d|The ★ strutted down the runway ___ at fashion week.
-M|d|During the job interview, the ★ shook hands ___.
-M|d|The ★ cannonballed into the swimming pool ___.
-M|d|The ★ flossed its teeth ___ before the dentist appointment.
-M|d|The ★ answered the phone ___.
-E|n|And to this day, the ★ is legally married to the ___.
-E|n|In the end, the ★ was replaced by the ___, and honestly, nobody noticed.
-E|n|The ★ now lives happily in Florida with its best friend, the ___.
-E|n|And that is why there’s a statue of the ★ riding the ___ in front of City Hall.
-E|n|The ★ and the ___ are now in a band together, and they’re terrible.
-E|n|In the end, the ★ was knighted by the queen and given the ___.
-E|n|Today, the ★ is the proud owner of the ___.
-E|n|And that’s how the ★ ended up on the cover of a magazine with the ___.
-E|n|These days, the ★ teaches a night class about the ___.
-E|n|The ★’s autobiography is called “Me and the ___.”
-E|n|The ★ retired to a farm upstate with the ___.
-E|v|The moral of the story: never let the ★ ___ at a funeral.
-E|v|To this day, if you listen closely, you can still hear the ★ ___.
-E|v|And that, children, is why the ★ is no longer allowed to ___ at the water park.
-E|v|These days, the ★ makes six figures teaching celebrities how to ___.
-E|v|Next time you’re at the mall, look up, and you might just see the ★ ___.
-E|v|The ★ still can’t ___, but it’s trying its best.
-E|v|To this day, the ★ refuses to ___ unless it’s paid in cash.
-E|v|And that’s why there’s now a law that the ★ may only ___ on weekends.
-E|v|The ★’s grandchildren still beg it to ___ at Thanksgiving.
-E|a|The ★ was later elected mayor with the slogan “Stay ___.”
-E|a|Hollywood is now making a movie about the ★ called “Too ___ to Die.”
-E|a|Scientists still can’t explain how the ★ got so ___.
-E|a|The ★’s tombstone simply reads: “It was ___.”
-E|a|And from that day forward, the ★ was never ___ again.
-E|a|The ★ won the city’s award for Most ___ Citizen.
-E|a|The ★’s reality show, “Keeping It ___,” is now in its fifth season.
-E|a|In the end, everyone agreed the ★ was just misunderstood and very ___.
-E|a|The ★’s new perfume is called “Simply ___.”
-E|a|Looking back, the ★ admits it was being a little ___.
-E|a|The next day’s headline read: “Local ★ Too ___ for Its Own Good.”
-E|d|And the ★ lived ___ ever after.
-E|d|The ★ took a bow ___, and the crowd went wild.
-E|d|And then the ★ rode off into the sunset ___.
-E|d|Finally, the ★ fell asleep ___, dreaming of tomorrow.
-`.trim().split('\n').map((l, id) => {
-    const [t, p, text] = l.split('|');
-    return { id, type: { O: 'opening', M: 'middle', E: 'ending' }[t], pos: { n: 'noun', a: 'adjective', v: 'verb', d: 'adverb' }[p], text };
-  });
+  /* The 35 story cards: enough for five games with no story twice. Each is a title and five lines; ★ is the
+     secret word (read as BLANK), ___ the writer's blank. Lines 2 and 4 can be skipped. Kept in step with
+     the Story Cards tab of Darren's Rad Libs card sheet. n/a/v/d = noun, adjective, verb, adverb. */
+  const POS_OF = { n: 'noun', a: 'adjective', v: 'verb', d: 'adverb' };
+  const STORIES = [];
+  for (const l of `
+# The ★ Goes to the Dentist
+a|The ★ hadn’t been to the dentist in years, and its smile was looking pretty ___.
+n|In the waiting room, it nervously flipped through a magazine about the ___.
+v|The moment the dentist said “open wide,” the ★ began to ___.
+d|The hygienist dropped her tools and backed away ___.
+n|Now the ★ only brushes its teeth with the ___.
+# The ★’s First Day at Summer Camp
+v|The ★ got dropped off at summer camp and immediately tried to ___.
+a|Its bunkmate whispered that the ★ was “kind of ___.”
+n|At the campfire, the ★ told a scary story about the ___.
+v|During the talent show, the ★ stood up to ___ for the whole camp.
+d|On the last day, the ★ hugged the counselors ___ and promised to come back next summer.
+# The ★ Runs for Mayor
+a|Tired of potholes, the ★ announced it was running for mayor and promised a more ___ town.
+n|Its campaign posters showed the ★ shaking hands with the ___.
+d|At the big debate, the ★ answered every question ___.
+a|Its opponent called the ★ “dangerously ___.”
+v|The ★ won in a landslide, and its first new law lets everyone ___ on Fridays.
+# The ★ Goes on a First Date
+a|The ★ spent two hours getting ready for its first date and looked very ___.
+v|At the restaurant, it tried very hard not to ___ in front of the waiter.
+n|Halfway through dinner, the ★ ordered the ___ for dessert.
+d|Its date laughed ___ at every single one of its jokes.
+n|They’re getting married next spring, right in the middle of the ___.
+# The ★ Takes a Road Trip
+n|The ★ packed the car with snacks, a map, and the ___.
+a|Three hours in, the ★ was already feeling extremely ___.
+v|At a gas station in the middle of nowhere, the ★ pulled over to ___.
+n|Then it took a wrong turn and ended up at a museum all about the ___.
+d|The ★ finally made it to the beach and waded into the ocean ___.
+# The ★ Joins a Gym
+a|After the holidays, the ★ looked in the mirror and decided it was a little too ___.
+n|The trainer handed the ★ a towel, a water bottle, and the ___.
+v|For its first workout, the ★ had to ___ for ten minutes straight.
+d|The other gym members watched ___ from the treadmills.
+a|Six months later, the ★ is the most ___ member of the gym.
+# The ★’s Job Interview
+d|The ★ showed up to its job interview ___ and five minutes late.
+n|When the boss asked what it could bring to the team, the ★ said, “The ___.”
+a|Asked about its greatest weakness, the ★ admitted it can be a little too ___.
+v|To prove itself, the ★ offered to ___ right there in the office.
+n|The ★ got the job, and now it’s in charge of the ___.
+# The ★ Throws a Birthday Party
+n|For its birthday, the ★ wanted a cake shaped exactly like the ___.
+a|It asked all its guests to dress up as something ___.
+v|When the candles were lit, the ★ took a deep breath and began to ___.
+n|The best present of all was the ___, wrapped in shiny paper.
+d|The party went until midnight, and the ★ fell asleep ___ on a pile of wrapping paper.
+# The ★ Goes to the Doctor
+a|The ★ hadn’t felt like itself all week. It was tired, cranky, and strangely ___.
+n|The doctor looked in its ears and found the ___ inside.
+v|When the doctor tapped its knee, the ★ started to ___.
+a|The diagnosis was serious: the ★ was “just way too ___.”
+n|The doctor’s orders? Two weeks of rest and plenty of the ___.
+# The ★ Gets a Pet
+v|The ★ had always wanted a pet, someone to ___ with.
+n|At the shelter, it fell in love with a puppy that looked just like the ___.
+d|The ★ carried the puppy home ___.
+v|The very first night, the ★ taught the puppy how to ___.
+a|Now everyone says the puppy is just as ___ as the ★.
+# The ★ Goes Camping
+n|The ★ pitched its tent deep in the woods, right next to the ___.
+d|It tried to start a fire by rubbing two sticks together ___.
+a|Around midnight, the ★ heard a noise outside that sounded very ___.
+v|Terrified, the ★ grabbed a flashlight and began to ___.
+n|It was just a raccoon, who stole the ★’s ___ and ran off into the night.
+# The ★ Goes to Prom
+a|The ★ rented a tuxedo for prom and looked absolutely ___.
+n|Its date pinned a corsage made of the ___ to its chest.
+v|When the DJ played its favorite song, the ★ rushed to the dance floor to ___.
+d|The whole school cheered ___.
+n|At the end of the night, the ★ was crowned prom king and handed the ___.
+# The ★ Starts a Band
+n|The ★ started a band in its garage, and its first song was called “Ode to the ___.”
+v|Every night they practiced until the ★ could ___ in perfect rhythm.
+a|Their first concert was so ___ that the windows rattled.
+n|A record label offered them a contract and a lifetime supply of the ___.
+d|Today the ★ plays sold-out stadiums, and the crowd sings along ___.
+# The ★ Goes to the Beach
+d|The ★ ran across the hot sand ___ and dove into the waves.
+a|The lifeguard blew the whistle because the ★ looked suspiciously ___.
+n|Then the ★ built a giant sandcastle in the shape of the ___.
+v|A seagull stole its sandwich, so the ★ chased it down the beach and tried to ___.
+a|By sunset, the ★ was sunburned and extremely ___.
+# The ★ Bakes a Cake
+n|The ★ wanted to win the county fair, so it baked a cake stuffed with the ___.
+d|It stirred the batter ___ for three hours.
+v|When the cake came out of the oven, it started to ___ all by itself.
+a|The judges took one bite and called it “shockingly ___.”
+n|The ★ took home first prize: a blue ribbon and the ___.
+# The ★ Moves to the City
+a|Life on the farm was too quiet, so the ★ moved to the big city to be more ___.
+n|Its tiny apartment had no closet, just the ___.
+v|On the subway, the ★ tried to ___ and got a lot of strange looks.
+d|Its new neighbors waved ___ from their windows.
+n|Now the ★ is famous downtown, and the deli even named a sandwich after it, served with the ___.
+# The ★ Goes to Court
+v|The ★ got a ticket for trying to ___ in the public library.
+n|Its lawyer said the whole thing was the fault of the ___.
+a|When the ★ took the stand, it swore it was completely ___.
+d|The jury listened ___.
+n|The judge let the ★ off with a warning and a lifetime ban from the ___.
+# The ★ Visits Grandma
+d|Every Sunday, the ★ drives over to Grandma’s house ___.
+n|Grandma always serves a casserole made of the ___.
+a|This week, Grandma pinched the ★’s cheek and said it looked awfully ___.
+v|After dinner, Grandma sat on the porch and watched the ★ ___.
+n|Before it left, Grandma slipped the ★ ten dollars and the ___.
+# The ★ Goes to Space
+n|The ★ was chosen for a mission to Mars, and it packed nothing but the ___.
+v|During liftoff, the ★ couldn’t stop trying to ___.
+d|In zero gravity, the ★ floated around the spaceship ___.
+a|The aliens it met thought the ★ was incredibly ___.
+n|When the ★ landed back on Earth, it was greeted with a parade and the ___.
+# The ★’s Wedding
+a|The ★ was getting married, and it had never felt more ___.
+n|The wedding cake was topped with a tiny version of the ___.
+v|In its vows, the ★ promised to always ___.
+d|At the reception, the ★ danced ___ with its new in-laws.
+n|For the honeymoon, the happy couple flew off to see the ___.
+# The ★ Goes Shopping
+n|The ★ went to the mall to buy a new outfit and a gift for the ___.
+a|In the changing room, it tried on a jacket that made it look ___.
+v|At the register, the ★ tried to pay by offering to ___.
+n|Security walked it out of the store, along with the ___.
+d|The ★ drove home ___ with fourteen shopping bags.
+# The ★ Learns to Drive
+a|On the day of its driving test, the ★ was nervous and a little ___.
+n|Before starting the car, it adjusted the mirrors and the ___.
+d|The ★ pulled out of the parking lot ___.
+v|At the stop sign, it forgot to brake and decided to ___ instead.
+a|The instructor passed it anyway for being “unforgettably ___.”
+# The ★ Goes to a Haunted House
+v|On Halloween, the ★ dared its friends to ___ inside the haunted house.
+n|The front door creaked open, and there stood the ___.
+a|Every room was darker and more ___ than the last.
+d|Something up in the attic moaned ___.
+n|The ★ ran outside screaming and didn’t stop until it reached the ___.
+# The ★ Opens a Restaurant
+n|The ★ opened a fancy restaurant downtown, and its specialty was the ___.
+a|The food critic called the decor “bold, daring, and ___.”
+v|Every night, the ★ came out of the kitchen to ___ for the guests.
+n|The most popular dish came with a side of the ___.
+d|The restaurant got five stars, and the ★ now cooks ___ on TV.
+# The ★ Goes Viral
+v|One morning, the ★ posted a video of itself trying to ___.
+a|The comments called it “weird, but honestly ___.”
+n|By lunch, the video had a million views and a remix starring the ___.
+d|Reporters showed up at its door ___.
+a|The ★ is now the most ___ celebrity on the internet.
+# The ★ at the Olympics
+d|The ★ trained ___ for four years to make the Olympic team.
+n|Its coach made it practice every morning with the ___.
+v|In the final event, the ★ had to ___ faster than anyone in history.
+a|The crowd went wild, chanting that the ★ was “so ___.”
+n|The ★ won the gold medal and celebrated by eating the ___.
+# The ★ Goes to School
+a|On the first day of school, the teacher told the class the ★ was “unusually ___.”
+n|For show-and-tell, the ★ brought in the ___.
+v|In the middle of math class, the ★ raised its hand and began to ___.
+d|The principal sighed ___.
+n|At graduation, the ★ gave a long speech about the ___.
+# The ★ Goes on a Cruise
+n|The ★ won a free cruise and packed its suitcase full of the ___.
+v|On the first night, it entered the ship’s talent show to ___.
+a|Halfway across the ocean, the sea got rough and the ★ felt very ___.
+n|The captain had to rescue the ★ from the ___.
+d|When the ship docked, the ★ waved goodbye ___ and swore it would never sail again.
+# The ★’s Family Reunion
+a|Every summer, the ★ goes to its family reunion, where everyone is a little ___.
+n|Uncle Rick always brings his famous dip made from the ___.
+v|This year, in the middle of the three-legged race, the ★ decided to ___.
+d|Aunt Linda cried ___.
+n|The family photo now hangs over the fireplace, right next to the ___.
+# The ★ Goes to the Movies
+n|The ★ bought a ticket to a movie about the ___.
+a|The popcorn was stale and strangely ___.
+v|During the scariest part of the movie, the ★ stood up and began to ___.
+d|Everyone in the theater shushed it ___.
+a|The ★ left the movie a review: “Two thumbs up, very ___.”
+# The ★ Plants a Garden
+d|In the spring, the ★ dug up the whole backyard ___.
+n|It planted tomatoes, carrots, and the ___.
+a|By summer, the garden was enormous and incredibly ___.
+v|Every morning, the ★ went outside to ___ with its plants.
+n|At the county fair, the ★ won first prize for growing the world’s biggest ___.
+# The ★ Becomes a Superhero
+v|After a strange lab accident, the ★ suddenly had the power to ___.
+n|It made a costume out of an old curtain and the ___.
+a|It called itself Captain ___.
+d|Every night, it patrolled the city ___.
+n|The ★ saved the day by defeating its evil nemesis, the ___.
+# The ★ Goes Skydiving
+a|The ★ always wanted to try skydiving, but now that it was on the plane, it felt ___.
+n|The instructor strapped a parachute and the ___ to its back.
+d|The ★ jumped out of the plane ___.
+v|On the way down, it tried to ___.
+n|The ★ landed safely, right in the middle of the ___.
+# The ★ Has a Sleepover
+n|The ★ invited its friends for a sleepover and stocked up on popcorn and the ___.
+v|They stayed up until three in the morning trying to ___.
+a|At midnight, the ghost stories got more and more ___.
+d|Then the ★ snored ___ all night long.
+n|In the morning, the ★ made everyone pancakes shaped like the ___.
+# The ★ Writes a Book
+a|The ★ decided to write a book about its life, and it wanted it to be very ___.
+n|The first chapter was all about its childhood with the ___.
+v|In the most dramatic chapter, the ★ finally learns to ___.
+a|One critic called the book “long, confusing, and ___.”
+d|The book became a bestseller, and the ★ now signs copies ___.
+`.trim().split('\n')) {
+    if (l.startsWith('# ')) STORIES.push({ id: STORIES.length, title: l.slice(2), lines: [] });
+    else { const [p, text] = l.split('|'); STORIES[STORIES.length - 1].lines.push({ pos: POS_OF[p], text }); }
+  }
 
   /* The 50 secret word cards. Each mixes an animal, a person, a food, an object, a place or thing in nature,
      and a wild card, in a different order on every card, so the number you pick says nothing about the word. */
@@ -703,8 +743,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       this.gameNo++;
       this.first = first;
       this.round = 0; this.stars = 0; this.history = [];
-      this.decks = { opening: [], middle: [], ending: [] };
-      for (const s of shuffle(SENTENCES, this.rng)) this.decks[s.type].push(s.id);
+      if (!this.storyDeck) this.storyDeck = [];   // carries over between games, so five games in a row see every story once
       this.wordDeck = shuffle(WORD_CARDS.map((c, i) => i), this.rng);
       this.nextRound();
     }
@@ -714,21 +753,21 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       this.card = this.wordDeck.pop();
       if (this.card == null) { this.wordDeck = shuffle(WORD_CARDS.map((c, i) => i), this.rng); this.card = this.wordDeck.pop(); }
       this.pick = null; this.secret = null;
-      this.slots = []; this.flipped = 0; this.guess = null; this.result = null;
+      this.slots = []; this.story = null; this.flipped = 0; this.guess = null; this.result = null;
       this.phase = 'pick';
     }
     writers() { const w = []; for (let k = 1; k < this.N; k++) w.push((this.guesser + k) % this.N); return w; }
-    draw(type) {
-      if (!this.decks[type].length) this.decks[type] = shuffle(SENTENCES.filter((s) => s.type === type).map((s) => s.id), this.rng);
-      return this.decks[type].pop();
+    drawStory() {
+      if (!this.storyDeck.length) this.storyDeck = shuffle(STORIES.map((s) => s.id), this.rng);
+      return this.storyDeck.pop();
     }
+    // which lines of a story a round uses, for this many clues
+    linesFor(K) { const drop = RULES.skippable.slice(0, Math.max(0, 5 - K)); return [0, 1, 2, 3, 4].filter((i) => !drop.includes(i)); }
     deal() {
-      // story order, clockwise from the guesser: with three players the writers go round twice
-      const w = this.writers(), K = w.length * RULES.cardsPerWriter(this.N);
-      for (let k = 0; k < K; k++) {
-        const type = k === 0 ? 'opening' : k === K - 1 ? 'ending' : 'middle';
-        this.slots.push({ card: this.draw(type), writer: w[k % w.length], word: null });
-      }
+      // one line per clue, dealt clockwise from the guesser: with three players the writers go round twice
+      const w = this.writers(), K = w.length * RULES.cluesPerWriter(this.N);
+      this.story = this.drawStory();
+      this.linesFor(K).forEach((line, k) => this.slots.push({ line, writer: w[k % w.length], word: null }));
     }
 
     act(seat, a) {
@@ -835,7 +874,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     }
     // a bot writer's word for card k: one from its clue list for the secret word, or now and then a vaguer one
     botWord(k) {
-      const pos = SENTENCES[this.slots[k].card].pos, used = this.slots.map((s) => s.word).filter(Boolean);
+      const pos = STORIES[this.story].lines[this.slots[k].line].pos, used = this.slots.map((s) => s.word).filter(Boolean);
       const fine = (w) => !wordWhy(w, this.secret) && !used.some((u) => related(u, w));
       const pick = (list) => { const ok = list.filter(fine); return ok.length ? ok[Math.floor(this.rng() * ok.length)] : null; };
       const mine = (CLUES[this.secret] || {})[pos] || [];
@@ -860,9 +899,11 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
         maxWord: RULES.maxWord, maxGuess: RULES.maxGuess, cardNo: this.card + 1, pick: this.pick,
       };
       if (!isG || open) { v.secret = this.secret; v.card = WORD_CARDS[this.card].slice(); }
+      // the title is on the front of the story card, so it shows once the guesser turns the card over
+      if (this.story != null && this.phase !== 'write') v.title = STORIES[this.story].title;
       v.slots = this.slots.map((s, k) => {
-        const c = SENTENCES[s.card], up = k < this.flipped || this.phase === 'over' || this.phase === 'result';
-        const o = { type: c.type, pos: c.pos, writer: s.writer, done: !!s.word, up };
+        const c = STORIES[this.story].lines[s.line], up = k < this.flipped || this.phase === 'over' || this.phase === 'result';
+        const o = { line: s.line + 1, pos: c.pos, writer: s.writer, done: !!s.word, up };
         if (up) { o.text = c.text; o.word = s.word; }
         else if (s.writer === seat) o.word = s.word;     // your own card: you see your word, never the sentence
         return o;
@@ -871,7 +912,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     }
   }
 
-  const api = { Game, RULES, RANKS, POS, SENTENCES, WORD_CARDS, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
+  const api = { Game, RULES, RANKS, POS, STORIES, WORD_CARDS, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RadLibs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
