@@ -1,22 +1,22 @@
 /* Lost & Found — rules engine (online tables only, no bots).
-   A customer has lost something. The clerks bring items up from the back and set them on the counter, and
-   the customer can only describe their item by comparing it to what's there: "Mine's soft, like that one."
+   A customer has lost something. The clerks bring things up from the back and set them on the counter, and
+   the customer can only describe their item by comparing it to what's there: "It's like that one: it's soft."
    Runs in the host's browser through the shared table (assets/js/dev-table.js) and in node for sim.js.
 
-   One player is the customer (the Knower) and picks their lost item, in secret, from a word card of six.
-   The other players are the clerks. A second word card is dealt and four of its words go up on the
-   counter as the first finds. Each round:
-     1. The clerks fix the counter: every item on it must fit every detail so far, and all four must differ.
-        The clerk who owns an empty tag brings up something new; the customer says whether it fits.
-     2. The customer plays one detail card from a hand of five and fills in its blank. The detail must be true
-        of the lost item, true of at least one WRONG item on the counter and false for at least one.
-        An item that is the lost item (or a true synonym) never counts as the wrong one.
-     3. Items the detail is false for go back on the shelf; the clerks bring up new ones. The rest stay put.
+   Each customer starts with a player stepping up to be the customer (anyone can). They pick their lost item,
+   in secret, from a word card of six. The other players are the clerks. A second word card is dealt and four
+   of its words go up on the counter, one on each claim tag; every tag belongs to a clerk. Each round:
+     1. The clerks fill any empty tags: every item on the counter must fit every detail so far, and all four
+        must differ. That's on the clerks; what they bring up goes straight on the counter.
+     2. The customer plays one detail card from a hand of five, fills in its blank and points at a WRONG item
+        on the counter the detail is also true of ("It's like that one: it's mostly made of fabric"). That item
+        stays. Pointing at their own item (or a true synonym of it) isn't allowed, so a detail can only be as
+        specific as what a wrong item shares with the lost one.
+     3. Each clerk decides whether the item on their tag still fits; what doesn't goes back on the shelf.
    After the last detail the clerks hand over one thing together. Hand over the lost item (or a true synonym)
    and everyone wins; anything else and everyone loses. The clerks may also hand something over early, once.
-   In the code, a counter item is a slot, a detail is a clue, handing over is accusing and a customer's visit is a case.
-
-   There is no clock and no score: it's all or nothing. Every tunable number is in RULES. */
+   In the code a counter item is a slot, a detail is a clue, handing over is accusing and a customer's visit
+   is a case. There is no clock and no score: it's all or nothing. Every tunable number is in RULES. */
 (function (root) {
   'use strict';
   const RULES = {
@@ -234,7 +234,7 @@
 
   /* ---------------------------------------------------------------- the game */
   class Game {
-    // players: [{name}]; opts: {rounds, knower}; env: {seed} for tests
+    // players: [{name}]; opts: {rounds, knower: the seat first offered the customer's role}; env: {seed} for tests
     constructor(players, opts, env) {
       opts = opts || {}; env = env || {};
       this.players = players.map((p) => ({ name: p.name }));
@@ -249,47 +249,54 @@
     drawCard() { if (!this.cardBag.length) this.cardBag = shuffle(WORD_CARDS.map((_, i) => i), this.rng); return this.cardBag.pop(); }
     drawClue() { if (!this.clueBag.length) this.clueBag = shuffle(CLUES.map((_, i) => i).filter((i) => !this.hand.includes(i)), this.rng); return this.clueBag.pop(); }
 
-    newCase(knower) {
+    // a new customer: first someone steps up to be the customer (the role phase), then the cards are dealt
+    newCase(suggested) {
+      this.phase = 'role';
+      this.suggested = suggested;   // who the table offers the role to; anyone can take it
+      this.knower = null;
+      this.secret = null; this.secretCard = null; this.openCard = null;
+      this.hand = []; this.redrawsLeft = RULES.redraws;
+      this.round = 1;               // the detail about to be given
+      this.clues = [];              // {prompt, fill, text, anchor, kept: [words], shelved: [words]}
+      this.pending = null;          // the detail the clerks are sorting the counter by: {card, prompt, fill, text, anchor}
+      this.wrote = {};              // seat → how many tags they've been handed (who gets the next one)
+      this.slots = [];
+      this.proposal = null;         // {word, by, agrees: [seats]}
+      this.accused = null;          // {word, by, round}
+      this.result = null;           // {win, how: 'exact'|'judged'}
+    }
+    setUp(knower) {
       this.knower = knower;
       this.phase = 'pick';
       this.secretCard = this.drawCard();
       let open = this.drawCard(); while (open === this.secretCard) open = this.drawCard();
       this.openCard = open;
-      this.secret = null;
       this.hand = []; for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
-      this.redrawsLeft = RULES.redraws;
-      this.round = 1;               // the clue about to be played
-      this.clues = [];              // {prompt, fill, text, kept: [words], shelved: [words]}
-      this.wrote = {};              // seat → how many items they've brought up (who brings up the next one)
-      this.slots = [];
+      this.wrote = {};
       const words = shuffle(WORD_CARDS[open], this.rng).slice(0, RULES.slots);
-      for (let i = 0; i < RULES.slots; i++) this.slots.push({ word: words[i], owner: -1, status: 'ok', secret: false, dealt: true, survived: 0, note: null });
+      this.slots = words.map((w) => ({ word: w, owner: -1, status: 'ok', secret: false, dealt: true, survived: 0, note: null }));
       this.assignOwners(true);
-      this.proposal = null;         // {word, by, agrees: [seats]}
-      this.accused = null;          // {word, by}
-      this.result = null;           // {win, how: 'exact'|'judged'}
-      this.log = [];
     }
 
-    // every board has a clerk: with fewer clerks than boards some hold two; with more, boards go round
+    // every tag has a clerk: with fewer clerks than tags some hold two; with more, tags go round
     assignOwners(all) {
       const G = this.guessers(), held = {};
       G.forEach((s) => { held[s] = 0; });
       this.slots.forEach((sl) => { if (!all && sl.owner >= 0 && sl.status !== 'empty') held[sl.owner]++; });
-      this.slots.forEach((sl, i) => {
+      this.slots.forEach((sl) => {
         if (!all && sl.owner >= 0 && sl.status !== 'empty') return;
         let best = -1;
         for (const s of G) if (best < 0 || held[s] < held[best] || (held[s] === held[best] && (this.wrote[s] || 0) < (this.wrote[best] || 0))) best = s;
         sl.owner = best; held[best]++;
-        if (!all) this.wrote[best] = (this.wrote[best] || 0) + 1;   // count the board they've been handed
+        if (!all) this.wrote[best] = (this.wrote[best] || 0) + 1;
       });
     }
-    counterReady() { return this.slots.every((s) => s.status === 'ok'); }
+    counterReady() { return this.slots.length > 0 && this.slots.every((s) => s.status === 'ok'); }
 
     act(seat, a) {
       a = a || {};
       const no = (error) => ({ ok: false, error });
-      const isK = seat === this.knower;
+      const isK = this.knower != null && seat === this.knower;
       const t = a.t;
 
       if (t === 'again') {
@@ -299,7 +306,19 @@
         return { ok: true };
       }
 
+      if (this.phase === 'role') {
+        if (t !== 'claim') return no('First, someone has to be the customer.');
+        if (seat < 0 || seat >= this.N) return no('Pick a seat at the table.');
+        this.setUp(seat);
+        return { ok: true };
+      }
+
       if (this.phase === 'pick') {
+        if (t === 'unclaim') {
+          if (!isK) return no('Only the customer can step back.');
+          this.newCase(this.knower);
+          return { ok: true };
+        }
         if (t !== 'pick') return no(isK ? 'First pick the item you lost.' : 'The customer is picking what they lost.');
         if (!isK) return no('Only the customer picks the lost item.');
         const i = a.i | 0;
@@ -330,42 +349,30 @@
       }
 
       if (this.phase === 'counter') {
-        if (t === 'write') {
+        if (t === 'write') {   // a clerk brings something up to their empty tag; it goes straight on the counter
           const sl = this.slots[a.slot | 0];
-          if (!sl) return no('No such board.');
+          if (!sl) return no('No such tag.');
           if (isK) return no('The customer can’t bring things up to the counter.');
-          if (sl.owner !== seat) return no('That board belongs to ' + this.players[sl.owner].name + '.');
-          if (sl.status === 'ok') return no('That item is already on the counter.');
+          if (sl.owner !== seat) return no('That tag belongs to ' + this.players[sl.owner].name + '.');
+          if (sl.status !== 'empty') return no('That item is already on the counter.');
           const w = clean(a.word, RULES.maxWord);
           if (!w) return no('Write something first.');
           if (/\d/.test(w) && !/[a-z]/i.test(w)) return no('Write the name of a thing.');
           const dup = this.slots.find((o) => o !== sl && o.status !== 'empty' && sameWord(o.word, w));
           if (dup) return no(dup.word + ' is already on the counter. Every item has to be different.');
-          sl.word = w; sl.status = 'pending'; sl.secret = norm(w) === norm(this.secret); sl.dealt = false; sl.note = null;
+          sl.word = w; sl.status = 'ok'; sl.secret = norm(w) === norm(this.secret); sl.dealt = false; sl.note = null; sl.survived = 0;
           return { ok: true };
         }
         if (t === 'unwrite') {
           const sl = this.slots[a.slot | 0];
-          if (!sl || sl.owner !== seat || sl.status !== 'pending') return no('You can only take back an item the customer hasn’t checked yet.');
+          if (!sl || sl.owner !== seat || sl.status !== 'ok' || sl.dealt || sl.survived) return no('You can only take back something you just brought up.');
           sl.status = 'empty'; sl.word = ''; sl.secret = false;
-          return { ok: true };
-        }
-        if (t === 'fit') {
-          if (!isK) return no('Only the customer says whether an item fits.');
-          const sl = this.slots[a.slot | 0];
-          if (!sl || sl.status !== 'pending') return no('That board has nothing to check.');
-          if (a.ok) { sl.status = 'ok'; sl.note = null; }
-          else {
-            if (sl.secret && a.why !== 'same') return no('That’s your item: it fits every detail.');
-            sl.note = { word: sl.word, why: a.why === 'same' ? 'same' : 'fit' };
-            sl.status = 'empty'; sl.word = ''; sl.secret = false;
-          }
           return { ok: true };
         }
         if (t === 'mine') {   // the customer privately marks a true synonym of their item
           if (!isK) return no('Only the customer knows that.');
           const sl = this.slots[a.slot | 0];
-          if (!sl || sl.status === 'empty') return no('That board is empty.');
+          if (!sl || sl.status === 'empty') return no('That tag is empty.');
           if (norm(sl.word) === norm(this.secret)) return no('That one is your item word for word.');
           if (!sl.secret && this.slots.some((o) => o !== sl && o.secret)) return no('Another item on the counter is already yours. Two can’t both be it.');
           sl.secret = !sl.secret;
@@ -380,34 +387,37 @@
           this.clueBag = this.clueBag.concat(old).filter((c) => !this.hand.includes(c));
           return { ok: true };
         }
-        if (t === 'clue') {
+        if (t === 'clue') {   // "It's like that one: …" — a detail card, its blank, and the wrong item it's true of
           if (!isK) return no('Only the customer describes the item.');
-          if (!this.counterReady()) return no('Wait until all ' + RULES.slots + ' items are on the counter.');
+          if (!this.counterReady()) return no('Wait until all ' + RULES.slots + ' tags have something on them.');
           const card = a.card | 0;
           if (!this.hand.includes(card)) return no('That card isn’t in your hand.');
           const fill = clean(a.fill, RULES.maxFill);
           if (!fill) return no('Fill in the blank.');
           if (joined(fill)) return no('One idea per detail: no “and”, “or” or “not” in the blank.');
           if (namesItem(fill, this.secret)) return no('You can’t name your own item.');
-          const keep = new Set((a.keep || []).map((x) => x | 0).filter((x) => x >= 0 && x < this.slots.length));
-          for (let i = 0; i < this.slots.length; i++) if (this.slots[i].secret && !keep.has(i)) return no(this.slots[i].word + ' is your item, so the detail is true of it. It stays.');
-          const wrongKept = [...keep].filter((i) => !this.slots[i].secret);
-          if (!wrongKept.length) return no('The detail has to be true of at least one wrong item on the counter.' + (this.slots.some((s) => s.secret) ? ' Your own item doesn’t count.' : ''));
-          if (keep.size >= this.slots.length) return no('The detail has to be false for at least one item. Send something back to the shelf.');
+          const an = this.slots[a.anchor];
+          if (a.anchor == null || !an) return no('Point at the item on the counter your detail is also true of.');
+          if (an.secret) return no('That’s your own item. Point at a wrong one your detail is also true of.');
           const prompt = CLUES[card];
-          const kept = [], shelved = [];
-          this.slots.forEach((sl, i) => {
-            if (keep.has(i)) { kept.push(sl.word); sl.survived++; sl.note = null; }
-            else { shelved.push(sl.word); sl.note = { word: sl.word, why: 'clue' }; sl.status = 'empty'; sl.word = ''; sl.secret = false; sl.survived = 0; }
-          });
-          this.clues.push({ prompt, fill, text: fillClue(prompt, fill), kept, shelved });
-          this.hand.splice(this.hand.indexOf(card), 1); this.hand.push(this.drawClue());
+          this.pending = { card, prompt, fill, text: fillClue(prompt, fill), anchor: a.anchor | 0 };
+          this.slots.forEach((sl, i) => { if (i !== this.pending.anchor) sl.status = 'judge'; sl.note = null; });
           this.proposal = null;
-          if (this.round >= this.rounds) { this.phase = 'accuse'; this.slots.forEach((sl) => { if (sl.status === 'empty') sl.owner = -1; }); }
-          else { this.round++; this.assignOwners(false); }
+          this.phase = 'sort';
           return { ok: true };
         }
-        return no(isK ? 'Check the new items, then describe yours.' : 'Bring something up to your empty tag, or suggest what to hand over.');
+        return no(isK ? 'Wait for the counter to fill, then describe your item.' : 'Bring something up to your empty tag, or suggest what to hand over.');
+      }
+
+      if (this.phase === 'sort') {   // each clerk decides whether the item on their tag still fits
+        if (t !== 'keep') return no(isK ? 'The clerks are sorting the counter.' : 'Decide whether your item still fits the new detail.');
+        const i = a.slot | 0, sl = this.slots[i];
+        if (!sl || i === this.pending.anchor) return no('The customer pointed at that one. It stays.');
+        if (isK || sl.owner !== seat) return no(sl.owner >= 0 ? 'That tag belongs to ' + this.players[sl.owner].name + '.' : 'Not your tag.');
+        if (sl.status !== 'judge' && sl.status !== 'kept' && sl.status !== 'shelf') return no('Nothing to decide there.');
+        sl.status = a.ok ? 'kept' : 'shelf';
+        if (this.slots.every((s, k) => k === this.pending.anchor || s.status === 'kept' || s.status === 'shelf')) this.finishSort();
+        return { ok: true };
       }
 
       if (this.phase === 'judge') {
@@ -420,7 +430,21 @@
       return no('This customer has gone home.');
     }
 
-    // everyone behind the counter has agreed: put it to the customer
+    // every tag has a ruling: shelve what doesn't fit, file the detail, refill or close the counter
+    finishSort() {
+      const p = this.pending, kept = [], shelved = [], anchor = this.slots[p.anchor].word;
+      this.slots.forEach((sl, i) => {
+        if (i === p.anchor || sl.status === 'kept') { kept.push(sl.word); sl.status = 'ok'; sl.survived++; }
+        else { shelved.push(sl.word); sl.note = { word: sl.word, why: 'clue' }; sl.status = 'empty'; sl.word = ''; sl.secret = false; sl.survived = 0; }
+      });
+      this.clues.push({ prompt: p.prompt, fill: p.fill, text: p.text, anchor, kept, shelved });
+      this.hand.splice(this.hand.indexOf(p.card), 1); this.hand.push(this.drawClue());
+      this.pending = null;
+      if (this.round >= this.rounds) { this.phase = 'accuse'; this.slots.forEach((sl) => { if (sl.status === 'empty') sl.owner = -1; }); }
+      else { this.round++; this.phase = 'counter'; this.assignOwners(false); }
+    }
+
+    // everyone behind the counter has agreed: hand it over
     maybeAccuse() {
       const p = this.proposal;
       if (!p || p.agrees.length < this.guessers().length) return;
@@ -439,11 +463,12 @@
     over() { return false; }
 
     view(seat) {
-      const isK = seat === this.knower, open = this.phase === 'end';
+      const isK = this.knower != null && seat === this.knower, open = this.phase === 'end';
       const v = {
-        seat, phase: this.phase, players: this.players, knower: this.knower, isKnower: isK, guessers: this.guessers(),
+        seat, phase: this.phase, players: this.players, knower: this.knower, suggested: this.suggested, isKnower: isK, guessers: this.knower == null ? [] : this.guessers(),
         round: this.round, rounds: this.rounds, cluesPlayed: this.clues.length, gameNo: this.gameNo, won: this.won, lost: this.lost,
-        clues: this.clues.map((c) => ({ text: c.text, prompt: c.prompt, fill: c.fill, kept: c.kept.slice(), shelved: c.shelved.slice() })),
+        clues: this.clues.map((c) => ({ text: c.text, prompt: c.prompt, fill: c.fill, anchor: c.anchor, kept: c.kept.slice(), shelved: c.shelved.slice() })),
+        pending: this.pending ? { prompt: this.pending.prompt, fill: this.pending.fill, text: this.pending.text, anchor: this.pending.anchor } : null,
         slots: this.slots.map((s) => ({ word: s.word, owner: s.owner, status: s.status, survived: s.survived, dealt: s.dealt, note: s.note, secret: (isK || open) ? s.secret : undefined })),
         ready: this.counterReady(),
         proposal: this.proposal ? { word: this.proposal.word, by: this.proposal.by, agrees: this.proposal.agrees.slice() } : null,

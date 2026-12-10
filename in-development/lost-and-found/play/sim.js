@@ -1,7 +1,7 @@
-// Headless check of the rules engine with scripted players: node sim.js [cases per player count]
-// There are no bots in Lost & Found (the customer judges every clue in plain English), so the scripted
-// players write random suspects, the customer keeps a random legal set, and everyone sometimes tries
-// something illegal. Fails loudly if a rule breaks.
+// Headless check of the rules engine with scripted players: node sim.js [games per player count]
+// There are no bots in Lost & Found (people judge every detail in plain English), so the scripted players
+// write random items, the customer points at a random wrong item, the clerks sort at random, and everyone
+// sometimes tries something illegal. Fails loudly if a rule breaks.
 const D = require('./engine.js');
 const G = +process.argv[2] || 400;
 const assert = (c, m) => { if (!c) { throw new Error(m); } };
@@ -16,110 +16,131 @@ assert(D.namesItem('a wet sponge', 'sponge') && D.namesItem('fryingpan', 'frying
 assert(D.joined('soap and water') && D.joined('wet or dry') && D.joined('not soft') && !D.joined('a wet sponge') && !D.joined('bandana'), 'one-idea check');
 
 // the decks
-assert(D.CLUES.length === 100 && D.CLUES.every((c) => c.split('___').length === 2), 'every clue has one blank');
-assert(new Set(D.CLUES).size === 100, 'no clue twice');
+assert(D.CLUES.length === 100 && D.CLUES.every((c) => c.split('___').length === 2), 'every detail card has one blank');
+assert(new Set(D.CLUES).size === 100, 'no detail card twice');
 const all = D.WORD_CARDS.flat();
 assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 6), '50 cards of six');
 assert(new Set(all.map(D.norm)).size === 300, 'no word twice in the deck');
 for (const c of D.WORD_CARDS) for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) assert(!D.sameWord(c[i], c[j]), 'near-twins on one card: ' + c[i] + ' / ' + c[j]);
 
 const POOL = all.concat(['towel', 'loofah', 'bath mat', 'robe', 'dish rag', 'napkin', 'handkerchief', 'bandana', 'scarf', 'mitten', 'sponge', 'washrag', 'face cloth']);
-let cases = 0, wins = 0, early = 0, refused = 0, judged = 0, writes = 0, clueCount = 0;
+const FILLS = ['kitchen', 'fabric', 'a wet sponge', 'bathroom', 'chef', 'a drawer'];
+let cases = 0, wins = 0, early = 0, judged = 0, writes = 0, details = 0, stepBacks = 0, secretShelved = 0;
 
 for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
   for (let g = 0; g < G; g++) {
     const rounds = [4, 5, 6][g % 3];
     const game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'P' + i })), { rounds, knower: g % n }, { seed: 1 + g * 31 + n });
-    let cases_here = 0;
-    while (cases_here < 2) {
-      const K = game.knower, Gs = game.guessers();
-      assert(Gs.length === n - 1 && !Gs.includes(K), 'clerks are everyone but the customer');
-      // ---- pick
-      assert(game.phase === 'pick', 'a case starts with the pick');
+    for (let visit = 0; visit < 2; visit++) {
+      // ---- who's the customer: anyone can step up, and step back before picking
+      assert(game.phase === 'role' && game.knower == null, 'a customer starts with choosing the customer');
+      assert(!game.act(0, { t: 'pick', i: 0 }).ok && !game.act(0, { t: 'write', slot: 0, word: 'x' }).ok, 'played before anyone was the customer');
+      for (let s = 0; s < n; s++) assert(game.view(s).hand === undefined && game.view(s).secret === undefined, 'cards seen before the deal');
+      if (Math.random() < 0.15) {
+        const s0 = Math.floor(Math.random() * n);
+        assert(game.act(s0, { t: 'claim' }).ok && game.knower === s0, 'claim');
+        assert(!game.act((s0 + 1) % n, { t: 'unclaim' }).ok, 'someone else stepped the customer back');
+        assert(game.act(s0, { t: 'unclaim' }).ok && game.phase === 'role' && game.suggested === s0, 'step back');
+        stepBacks++;
+      }
+      const K = Math.random() < 0.5 ? game.suggested : Math.floor(Math.random() * n);
+      assert(game.act(K, { t: 'claim' }).ok && game.knower === K && game.phase === 'pick', 'claim the customer');
+      const Gs = game.guessers();
+      assert(Gs.length === n - 1 && !Gs.includes(K), 'the clerks are everyone but the customer');
       for (const s of Gs) { const v = game.view(s); assert(v.secret === undefined && v.card === undefined && v.hand === undefined, 'a clerk saw the customer’s card'); }
       assert(game.view(K).card.length === 6 && game.view(K).hand.length === D.RULES.hand, 'the customer sees their card and hand');
       assert(!game.act(Gs[0], { t: 'pick', i: 0 }).ok, 'a clerk picked the item');
       assert(!game.act(K, { t: 'pick', i: 7 }).ok, 'bad pick accepted');
-      assert(!game.act(Gs[0], { t: 'write', slot: 0, word: 'x' }).ok, 'wrote before the pick');
       const card = game.view(K).card, secret = card[Math.floor(Math.random() * 6)];
-      assert(game.act(K, { t: 'pick', i: card.indexOf(secret) }).ok && game.secret === secret, 'pick');
-      assert(game.slots.every((s) => s.status === 'ok' && s.dealt), 'the first four suspects are dealt onto the counter');
+      assert(game.act(K, { t: 'pick', i: card.indexOf(secret) }).ok && game.secret === secret && game.phase === 'counter', 'pick');
+      assert(game.slots.every((s) => s.status === 'ok' && s.dealt), 'the first four items are dealt onto the counter');
       assert(!game.slots.some((s) => D.norm(s.word) === D.norm(secret)), 'the dealt counter holds the lost item');
       const played = new Set();
-      let steps = 0;
-      while (game.phase === 'counter') {
+      let steps = 0, done = false;
+      while (!done && (game.phase === 'counter' || game.phase === 'sort')) {
         assert(steps++ < 5000, 'stuck on the counter');
-        // ownership: every board belongs to a clerk, shared as evenly as possible
         const held = {}; Gs.forEach((s) => { held[s] = 0; });
-        for (const sl of game.slots) { assert(Gs.includes(sl.owner), 'a board with no clerk'); held[sl.owner]++; }
-        if (Gs.length <= D.RULES.slots) { const h = Object.values(held); assert(Math.max(...h) - Math.min(...h) <= 1, 'boards shared unevenly: ' + JSON.stringify(held)); }
-        // hidden information
+        for (const sl of game.slots) { assert(Gs.includes(sl.owner), 'a tag with no clerk'); held[sl.owner]++; }
+        if (Gs.length <= D.RULES.slots) { const h = Object.values(held); assert(Math.max(...h) - Math.min(...h) <= 1, 'tags shared unevenly: ' + JSON.stringify(held)); }
         for (const s of Gs) { const v = game.view(s); assert(v.secret === undefined && v.hand === undefined && v.slots.every((x) => x.secret === undefined), 'a clerk saw hidden information'); }
-        // early accusation, now and then
-        if (Math.random() < 0.01) {
+        if (game.phase === 'counter' && Math.random() < 0.01) {   // handing something over early
           const w = Math.random() < 0.4 ? secret : pick(POOL);
           assert(game.act(Gs[0], { t: 'propose', word: w }).ok, 'propose');
           assert(!game.act(K, { t: 'agree' }).ok, 'the customer agreed');
           for (const s of Gs.slice(1)) assert(game.act(s, { t: 'agree', word: w }).ok, 'agree');
-          assert(game.phase === 'end' || game.phase === 'judge', 'everyone agreed but no accusation');
-          early++;
-          break;
+          assert(game.phase === 'end' || game.phase === 'judge', 'everyone agreed but nothing was handed over');
+          early++; done = true; break;
         }
-        // clerks fill their empty boards
+        // ---- clerks fill their empty tags; items go straight on the counter
         for (let i = 0; i < game.slots.length; i++) {
           const sl = game.slots[i];
           if (sl.status !== 'empty') continue;
           const other = Gs.find((s) => s !== sl.owner);
-          if (other != null) assert(!game.act(other, { t: 'write', slot: i, word: 'spoon' }).ok, 'wrote on someone else’s board');
-          assert(!game.act(K, { t: 'write', slot: i, word: 'spoon' }).ok, 'the customer wrote a suspect');
+          if (other != null) assert(!game.act(other, { t: 'write', slot: i, word: 'spoon' }).ok, 'wrote on someone else’s tag');
+          assert(!game.act(K, { t: 'write', slot: i, word: 'spoon' }).ok, 'the customer brought something up');
           const taken = game.slots.find((o) => o.status !== 'empty');
-          if (taken && Math.random() < 0.2) { assert(!game.act(sl.owner, { t: 'write', slot: i, word: 'The ' + taken.word.toUpperCase() }).ok, 'a duplicate suspect'); refused++; }
-          const w = Math.random() < 0.06 ? secret : pick(POOL);
-          const r = game.act(sl.owner, { t: 'write', slot: i, word: w });
-          if (r.ok) { writes++; assert(sl.status === 'pending', 'written suspect waits for the customer'); }
+          if (taken) assert(!game.act(sl.owner, { t: 'write', slot: i, word: 'The ' + taken.word.toUpperCase() }).ok, 'a duplicate item');
+          let tries = 0;
+          while (sl.status === 'empty' && tries++ < 20) {
+            const w = Math.random() < 0.06 ? secret : pick(POOL);
+            if (game.act(sl.owner, { t: 'write', slot: i, word: w }).ok) { writes++; assert(sl.status === 'ok', 'a new item goes straight on the counter'); }
+          }
+          if (Math.random() < 0.1 && !sl.survived) { assert(game.act(sl.owner, { t: 'unwrite', slot: i }).ok, 'take back'); i--; }
         }
-        // the customer checks each new suspect
-        for (let i = 0; i < game.slots.length; i++) {
-          const sl = game.slots[i];
-          if (sl.status !== 'pending') continue;
-          assert(!game.act(Gs[0], { t: 'fit', slot: i, ok: true }).ok, 'a clerk ruled on a suspect');
-          if (sl.secret) { assert(!game.act(K, { t: 'fit', slot: i, ok: false }).ok, 'the lost item was ruled out'); assert(game.act(K, { t: 'fit', slot: i, ok: true }).ok, 'fit'); continue; }
-          if (Math.random() < 0.25) assert(game.act(K, { t: 'fit', slot: i, ok: false, why: Math.random() < 0.5 ? 'same' : 'fit' }).ok && sl.status === 'empty', 'ruled out');
-          else assert(game.act(K, { t: 'fit', slot: i, ok: true }).ok && sl.status === 'ok', 'fits');
-        }
-        if (!game.counterReady()) { assert(!game.act(K, { t: 'clue', card: game.hand[0], fill: 'kitchen', keep: [0] }).ok, 'a clue with an empty board'); continue; }
-        // the customer may throw back the hand once
-        if (Math.random() < 0.05) { const r = game.act(K, { t: 'redraw' }); assert(r.ok === (game.redrawsLeft >= 0 && r.ok), 'redraw'); }
+        assert(game.counterReady(), 'the counter didn’t fill');
+        // ---- the customer marks a true synonym now and then, and may throw back the hand once
+        const typo = game.slots.findIndex((s) => !s.dealt && !s.secret);
+        if (typo >= 0 && Math.random() < 0.05 && !game.slots.some((s) => s.secret)) { assert(game.act(K, { t: 'mine', slot: typo }).ok && game.slots[typo].secret, 'mark a synonym'); }
+        if (Math.random() < 0.05) game.act(K, { t: 'redraw' });
         assert(game.redrawsLeft >= 0 && game.redrawsLeft <= D.RULES.redraws, 'redraws');
         assert(game.hand.length === D.RULES.hand && new Set(game.hand).size === D.RULES.hand, 'hand size');
-        // illegal clues
+        // ---- illegal details
         const c = game.hand[0], wrong = game.slots.map((s, i) => (s.secret ? -1 : i)).filter((i) => i >= 0), sec = game.slots.findIndex((s) => s.secret);
-        assert(!game.act(Gs[0], { t: 'clue', card: c, fill: 'kitchen', keep: [wrong[0]] }).ok, 'a clerk gave a clue');
-        assert(!game.act(K, { t: 'clue', card: c, fill: '', keep: [wrong[0]] }).ok, 'empty blank');
-        assert(!game.act(K, { t: 'clue', card: c, fill: 'soap and water', keep: [wrong[0]] }).ok, 'two ideas in one blank');
-        assert(!game.act(K, { t: 'clue', card: c, fill: secret, keep: [wrong[0]] }).ok, 'named the lost item');
-        assert(!game.act(K, { t: 'clue', card: c, fill: 'kitchen', keep: [0, 1, 2, 3] }).ok, 'a clue false for nothing');
-        assert(!game.act(K, { t: 'clue', card: c, fill: 'kitchen', keep: sec >= 0 ? [sec] : [] }).ok, 'a clue true of no wrong suspect');
-        if (sec >= 0) assert(!game.act(K, { t: 'clue', card: c, fill: 'kitchen', keep: [wrong[0]] }).ok, 'the lost item went back on the shelf');
-        assert(!game.act(K, { t: 'clue', card: 999, fill: 'kitchen', keep: [wrong[0]] }).ok, 'a card not in hand');
-        // a legal clue: keep the lost item, at least one wrong suspect, shelve at least one
-        const sh = wrong.slice().sort(() => Math.random() - 0.5), k = 1 + Math.floor(Math.random() * (sh.length - 1));   // keep 1 … all but one of the wrong suspects
-        const keep = sh.slice(0, k).concat(sec >= 0 ? [sec] : []).sort((a, b) => a - b);
-        const card2 = pick(game.hand), before = game.clues.length, keptWords = keep.map((i) => game.slots[i].word);
-        assert(!played.has(card2), 'a clue card came back the same case');
-        const r = game.act(K, { t: 'clue', card: card2, fill: pick(['kitchen', 'fabric', 'a wet sponge', 'bathroom', 'chef'].filter((f) => !D.namesItem(f, secret))), keep });
-        assert(r.ok, 'legal clue refused: ' + r.error);
-        played.add(card2); clueCount++;
-        assert(game.clues.length === before + 1, 'clue recorded');
-        assert(game.clues[before].kept.join() === keptWords.join(), 'the kept suspects stay');
-        assert(game.slots.filter((s) => s.status !== 'empty').length === keep.length, 'shelved suspects leave the counter');
-        if (game.phase === 'counter') for (const sl of game.slots) if (sl.status === 'empty') assert(Gs.includes(sl.owner), 'an empty board with no clerk');
+        const fill = pick(FILLS.filter((f) => !D.namesItem(f, secret)));
+        assert(!game.act(Gs[0], { t: 'clue', card: c, fill, anchor: wrong[0] }).ok, 'a clerk gave a detail');
+        assert(!game.act(K, { t: 'clue', card: c, fill: '', anchor: wrong[0] }).ok, 'empty blank');
+        assert(!game.act(K, { t: 'clue', card: c, fill: 'soap and water', anchor: wrong[0] }).ok, 'two ideas in one blank');
+        assert(!game.act(K, { t: 'clue', card: c, fill: secret, anchor: wrong[0] }).ok, 'named the lost item');
+        assert(!game.act(K, { t: 'clue', card: c, fill }).ok, 'a detail that points at nothing');
+        if (sec >= 0) assert(!game.act(K, { t: 'clue', card: c, fill, anchor: sec }).ok, 'pointed at the lost item');
+        assert(!game.act(K, { t: 'clue', card: 999, fill, anchor: wrong[0] }).ok, 'a card not in hand');
+        // ---- a legal detail: point at a wrong item
+        const card2 = pick(game.hand), anchor = pick(wrong), anchorWord = game.slots[anchor].word;
+        assert(!played.has(card2), 'a detail card came back for the same customer');
+        const r = game.act(K, { t: 'clue', card: card2, fill, anchor });
+        assert(r.ok, 'legal detail refused: ' + r.error);
+        played.add(card2); details++;
+        assert(game.phase === 'sort' && game.pending.anchor === anchor, 'the clerks sort the counter');
+        assert(!game.act(Gs[0], { t: 'write', slot: 0, word: 'kazoo' }).ok, 'wrote while sorting');
+        assert(!game.act(Gs[0], { t: 'propose', word: 'kazoo' }).ok, 'handed over while sorting');
+        assert(!game.act(game.slots[anchor].owner, { t: 'keep', slot: anchor, ok: false }).ok, 'the item the customer pointed at was shelved');
+        // ---- each clerk decides about their own tags
+        const want = {};
+        for (let i = 0; i < game.slots.length; i++) {
+          if (i === anchor) continue;
+          const sl = game.slots[i], o = sl.owner;
+          assert(sl.status === 'judge', 'a tag waiting to be sorted');
+          assert(!game.act(K, { t: 'keep', slot: i, ok: true }).ok, 'the customer sorted the counter');
+          const other = Gs.find((s) => s !== o); if (other != null) assert(!game.act(other, { t: 'keep', slot: i, ok: true }).ok, 'sorted someone else’s tag');
+          want[i] = sl.secret ? Math.random() < 0.9 : Math.random() < 0.5;
+          if (sl.secret && !want[i]) secretShelved++;
+        }
+        const words = game.slots.map((s) => s.word);
+        const order = Object.keys(want).map(Number);
+        // change your mind once before the last tag is decided
+        if (order.length > 1) { game.act(game.slots[order[0]].owner, { t: 'keep', slot: order[0], ok: !want[order[0]] }); }
+        for (const i of order) assert(game.act(game.slots[i].owner, { t: 'keep', slot: i, ok: want[i] }).ok, 'keep');
+        const last = game.clues[game.clues.length - 1];
+        assert(last && last.anchor === anchorWord && last.kept.includes(anchorWord), 'the pointed-at item stays and is on the claim form');
+        assert(last.kept.length === 1 + order.filter((i) => want[i]).length && last.shelved.length === order.filter((i) => !want[i]).length, 'the clerks’ choices stand');
+        for (const i of order) if (!want[i]) assert(last.shelved.includes(words[i]), 'shelved what they shelved');
+        if (game.phase === 'counter') for (const sl of game.slots) if (sl.status === 'empty') assert(Gs.includes(sl.owner), 'an empty tag with no clerk');
       }
-      // ---- the accusation
+      // ---- handing it over
       if (game.phase === 'accuse') {
-        assert(game.clues.length === rounds, 'clues played: ' + game.clues.length + ' of ' + rounds);
-        assert(!game.act(K, { t: 'clue', card: game.hand[0], fill: 'x', keep: [0] }).ok, 'a clue after the last one');
-        assert(!game.act(K, { t: 'propose', word: 'mug' }).ok, 'the customer accused');
+        assert(game.clues.length === rounds, 'details given: ' + game.clues.length + ' of ' + rounds);
+        assert(!game.act(K, { t: 'clue', card: game.hand[0], fill: 'x', anchor: 0 }).ok, 'a detail after the last one');
+        assert(!game.act(K, { t: 'propose', word: 'mug' }).ok, 'the customer handed something over');
         const survivors = game.slots.filter((s) => s.status === 'ok').map((s) => s.word);
         const w = Math.random() < 0.5 ? secret : pick(survivors.length ? survivors : POOL);
         if (Gs.length > 1) {
@@ -135,17 +156,15 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         assert(!game.act(Gs[0], { t: 'judge', ok: true }).ok, 'a clerk judged');
         assert(game.act(game.knower, { t: 'judge', ok: Math.random() < 0.1 }).ok, 'judge');
       }
-      assert(game.phase === 'end' && game.result, 'the case closes');
-      if (D.norm(game.accused.word) === D.norm(secret)) assert(game.result.win && game.result.how === 'exact', 'right answer lost');
+      assert(game.phase === 'end' && game.result, 'the customer goes home');
+      if (D.norm(game.accused.word) === D.norm(secret)) assert(game.result.win && game.result.how === 'exact', 'the right item lost');
       const ve = game.view(Gs[0]); assert(ve.secret === secret && ve.card.length === 6, 'the end shows the lost item');
       cases++; if (game.result.win) wins++;
-      // ---- another case: the next player is the customer
       const k0 = game.knower;
-      assert(!game.act(K, { t: 'pick', i: 0 }).ok || game.phase !== 'end', 'acted after the end');
-      assert(game.act(Gs[0], { t: 'again' }).ok && game.knower === (k0 + 1) % n && game.phase === 'pick', 'again rotates the customer');
-      cases_here++;
+      assert(game.act(Gs[0], { t: 'again' }).ok && game.phase === 'role' && game.suggested === (k0 + 1) % n && game.knower == null, 'the next customer is offered round the table');
     }
   }
 }
-const size = JSON.stringify(new D.Game(Array.from({ length: 8 }, (_, i) => ({ name: 'Player ' + i }))).view(0)).length;
-console.log('ok · ' + cases + ' cases at 2–8 players · ' + clueCount + ' clues · ' + writes + ' suspects written · ' + early + ' early accusations · ' + judged + ' answers judged by the customer · ' + refused + ' duplicates refused · largest view ' + size + ' bytes');
+const g8 = new D.Game(Array.from({ length: 8 }, (_, i) => ({ name: 'Player ' + i }))); g8.act(0, { t: 'claim' });
+const size = JSON.stringify(g8.view(0)).length;
+console.log('ok · ' + cases + ' customers at 2–8 players · ' + details + ' details · ' + writes + ' items brought up · ' + stepBacks + ' customers who stepped back · ' + early + ' early hand-overs · ' + judged + ' answers judged by the customer · ' + secretShelved + ' times the clerks shelved the lost item · largest view ' + size + ' bytes');
