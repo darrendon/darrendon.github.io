@@ -120,7 +120,7 @@
   const snd = (n) => { try { T && T.sound(n); } catch (e) {} };
   const name = (v, s) => (v.players[s] ? v.players[s].name : 'Seat ' + (s + 1)).replace(/\s*\(bot\)$/, '');
   const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat && name(v, s) !== 'You' ? ' (you)' : '') + '</span>';
-  const aOrAn = (c) => (c === 'Wild card' ? 'a wild card' : c === 'Out & about' ? 'out and about' : (/^[AEIOU]/.test(c) ? 'an ' : 'a ') + c.toLowerCase());
+  const aOrAn = (c) => 'a ' + c.toLowerCase();   // a person, a place, a thing, a wild card
   const starStr = (n) => (n ? '★'.repeat(n) : '—');
 
   // a face-up sentence: BLANK where the secret word goes (or the word itself once the round is over), the writer's word in its colour
@@ -204,7 +204,7 @@
     if (v.isGuesser) {
       return head(v, 'You’re the guesser. Pick a number.') + '<div class="stage"><div class="side">' +
         '<div class="wcard"><header>Rad Libs<small>Word card ' + v.cardNo + '</small></header><ol>' + v.categories.map((c, i) => '<li><button data-pick="' + i + '"><span class="n">' + (i + 1) + '</span><span class="cat">' + esc(c) + '</span><span class="hid"></span></button></li>').join('') + '</ol></div>' +
-        '<p class="muted" style="text-align:center">Each number is a kind of thing. You can’t see the words, but everyone else will see the one you pick.</p></div><aside class="side">' + sideHTML(v) + '</aside></div>';
+        '<p class="muted" style="text-align:center">Each number is a person, a place, a thing or a wild card. You can’t see the words, but everyone else will see the one you pick.</p></div><aside class="side">' + sideHTML(v) + '</aside></div>';
     }
     return head(v, who(v, v.guesser) + ' is picking a number…') + '<div class="stage"><div class="side">' +
       '<div class="wcard"><header>Rad Libs<small>Word card ' + v.cardNo + '</small></header><ol>' + v.card.map((w, i) => '<li><span class="it"><span class="n">' + (i + 1) + '</span><span class="cat">' + esc(v.categories[i]) + '</span>' + esc(w) + '</span></li>').join('') + '</ol></div>' +
@@ -292,7 +292,7 @@
     create: (players, opts) => new R.Game(players, opts),
     render,
     rules:
-      '<p><b>One player guesses, everyone else writes.</b> The guesser picks a number from 1 to 6 on a word card they can’t see. Each number is a kind of thing: 1 an animal, 2 a person, 3 a food, 4 an object, 5 out and about (a place, a ride or something in nature), 6 a wild card. Everyone else sees the secret word.</p>' +
+      '<p><b>One player guesses, everyone else writes.</b> The guesser picks a number from 1 to 4 on a word card they can’t see: 1 is a person, 2 a place, 3 a thing and 4 a wild card. Everyone else sees the secret word.</p>' +
       '<p><b>Write blind.</b> A story card comes up face down. Its back lists only the blanks, one for each of its five lines: “1 Adjective · 2 Noun · 3 Verb…”. Each writer takes a line and writes one word that points at the secret word, without seeing the story. With fewer than five writers, skip line 4, then line 2: the story still makes sense. With three players, each writer writes two lines.</p>' +
       '<p><b>Story time.</b> The guesser turns the card over and reads the title, then the story one line at a time, saying “BLANK” wherever the secret word goes: “The BLANK hadn’t been to the dentist in years, and its smile was looking pretty <u>grumpy</u>.”</p>' +
       '<p><b>Guess.</b> Once the whole story is read, the guesser guesses once. Right is a star. The guesser moves one seat each round; after seven rounds, see how rad you were.</p>' +

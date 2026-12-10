@@ -14,10 +14,11 @@ assert(D.STORIES.every((st) => st.lines.every((l) => l.text.split('___').length 
 assert(D.STORIES.every((st) => st.lines.every((l) => !/\b(a|an) (★|___)/i.test(l.text))), 'no “a ★” or “a ___”: a/an would be wrong for half the words');
 assert(new Set(D.STORIES.map((st) => st.title)).size === 35, 'no story twice');
 const all = D.WORD_CARDS.flat();
-assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 6), '50 cards of six');
-assert(new Set(all.map(D.norm)).size === 300, 'no secret word twice');
+assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 4), '50 cards of four');
+assert(new Set(all.map(D.norm)).size === 200, 'no secret word twice');
+assert(all.every((w) => D.CLUES[w]), 'the bots know every secret word');
 const slot = (k) => new Set(D.WORD_CARDS.map((c) => c[k]));
-assert(['penguin', 'goalie', 'pizza', 'toaster', 'volcano', 'trophy'].every((w, k) => slot(k).has(w)), 'every card lists its words in category order');
+assert(['goalie', 'beach', 'toaster', 'penguin'].every((w, k) => slot(k).has(w)), 'every card lists its words in category order: person, place, thing, wild card');
 
 // the word rules
 const ok = [['lava', 'volcano'], ['grumpy', 'volcano'], ['explode', 'volcano'], ['explosively', 'volcano'], ['bowl', 'owl'], ['icy', 'iceberg'], ['save', 'goalie'], ['sticky', 'jelly bean']];
@@ -27,7 +28,7 @@ for (const [w, s] of bad) assert(D.wordWhy(w, s), 'should be refused: ' + w + ' 
 assert(D.sameWord('Penguins', 'penguin') && D.sameWord('the volcano', 'volcano') && D.sameWord('volcanoe', 'volcano') && !D.sameWord('shark', 'snail'), 'guess matching');
 
 const WORDS = ['grumpy', 'loudly', 'erupt', 'lava', 'sparkly', 'quickly', 'swim', 'fish', 'sticky', 'sing', 'shiny', 'happily'];
-let games = 0, rounds = 0, refused = 0, hits = 0, misses = 0, judged = 0;
+let games = 0, rounds = 0, refused = 0, hits = 0, misses = 0, judged = 0, repeats = 0;
 const dist = {};
 for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
   let game = null, seen = new Set();
@@ -46,7 +47,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       }
       if (game.phase === 'pick') {
         assert(!game.act(W[0], { t: 'pick', i: 0 }).ok, 'a writer picked the number');
-        const i = Math.floor(Math.random() * 6);
+        const i = Math.floor(Math.random() * D.CATEGORIES.length);
         assert(game.view(gs).categories[i] && game.view(gs).card === undefined, 'the guesser sees the categories, not the words');
         assert(r(gs, { t: 'pick', i }).ok, 'pick');
         assert(game.view(gs).category === D.CATEGORIES[i] && game.secret === D.WORD_CARDS[game.card][i], 'the number is the category');
@@ -55,7 +56,8 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         assert(JSON.stringify(lines) === JSON.stringify({ 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] }[K]), 'lines ' + lines + ' for ' + K + ' clues');
         assert(game.slots.every((s, k) => s.writer === W[k % W.length] && s.writer !== gs), 'dealt clockwise from the guesser');
         assert(game.view(gs).title === undefined && game.view(W[0]).title === undefined, 'the title stays hidden while the writers write');
-        assert(!seen.has(game.story), 'a story came up twice in five games'); seen.add(game.story);
+        if (seen.has(game.story)) repeats++; seen.add(game.story);   // only when every story left in the deck names the secret word
+        assert(!D.namesSecret(D.STORIES[game.story], game.secret), 'the story names the secret word: ' + game.secret);
       } else if (game.phase === 'write') {
         const open = game.slots.map((s, k) => k).filter((k) => !game.slots[k].word);
         const k = pick(open), s = game.slots[k];
@@ -101,7 +103,8 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
     games++;
   }
 }
-console.log('ok:', games, 'games,', rounds, 'rounds |', hits, 'right,', misses, 'wrong,', judged, 'judged |', refused, 'refused moves |', JSON.stringify(dist));
+assert(repeats <= rounds * 0.005, 'too many repeated stories: ' + repeats);
+console.log('ok:', games, 'games,', rounds, 'rounds |', repeats, 'repeated stories |', hits, 'right,', misses, 'wrong,', judged, 'judged |', refused, 'refused moves |', JSON.stringify(dist));
 
 // Bot tables: every seat a bot, played through botStep alone. Prints how the bots score at each player count.
 const B = +process.argv[3] || 2000;

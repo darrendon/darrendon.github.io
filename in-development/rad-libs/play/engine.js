@@ -5,7 +5,7 @@
    (assets/js/dev-table.js) and in node for sim.js.
 
    Each round:
-     1. The guesser picks a number from 1 to 6 on a word card they can't see; each number is a category
+     1. The guesser picks a number from 1 to 4 on a word card they can't see; each number is a category
         (CATEGORIES), so they know what kind of thing it is. Everyone else sees the word.
      2. A story card comes up face down: a title and five lines, each line with one blank. Its back lists
         only the blanks ("1 Adjective · 2 Noun · …"). Lines 2 and 4 can be skipped and the story still makes
@@ -261,61 +261,61 @@ d|The book became a bestseller, and the ★ now signs copies ___.
     else { const [p, text] = l.split('|'); STORIES[STORIES.length - 1].lines.push({ pos: POS_OF[p], text }); }
   }
 
-  /* The 50 secret word cards. Each lists six words in the same six categories, in the same order, so the
-     guesser chooses a category when they choose a number: 1 an animal, 2 a person, 3 a food, 4 an object,
-     5 out and about (a place, a ride or something in nature), 6 a wild card. */
-  const CATEGORIES = ['Animal', 'Person', 'Food', 'Object', 'Out & about', 'Wild card'];
+  /* The 50 secret word cards. Each lists four words in the same four categories, in the same order, so the
+     guesser chooses a category when they choose a number: 1 a person, 2 a place, 3 a thing, 4 a wild card
+     (an animal, a food, a ride, the weather, an event…). */
+  const CATEGORIES = ['Person', 'Place', 'Thing', 'Wild card'];
   const WORD_CARDS = [
-    "penguin|ninja|onion|wig|desert island|sneeze",
-    "giraffe|babysitter|coconut|sunglasses|cave|hiccup",
-    "octopus|mail carrier|lemon|high heel|swamp|tattoo",
-    "raccoon|referee|cheese|bowling ball|mountain|mustache",
-    "flamingo|chef|broccoli|garden hose|campfire|belly button",
-    "kangaroo|lumberjack|bagel|snow globe|lightning bolt|eyebrow",
-    "hamster|ballerina|garlic|pillow|volcano|toenail",
-    "shark|vampire|chili pepper|toilet|tornado|nightmare",
-    "pigeon|zombie|popsicle|shopping cart|iceberg|magic carpet",
-    "sloth|wizard|fortune cookie|wheelbarrow|rainbow|crystal ball",
-    "llama|clown|cotton candy|hot tub|cactus|disco ball",
-    "porcupine|surgeon|jelly bean|treadmill|snowman|parade",
-    "peacock|substitute teacher|egg|lava lamp|waterfall|fireworks",
-    "goldfish|DJ|avocado|fire extinguisher|moon|piggy bank",
-    "gorilla|bodybuilder|potato|smoke detector|sun|report card",
-    "skunk|detective|gingerbread house|remote control|cloud|parking ticket",
-    "camel|mermaid|turkey|piñata|lighthouse|traffic cone",
-    "owl|knight|soup|toaster|castle|stop sign",
-    "lobster|scuba diver|sandwich|vacuum|igloo|mailbox",
-    "squirrel|auctioneer|cereal|umbrella|haunted house|vending machine",
-    "hippo|toddler|bacon|toothbrush|roller coaster|karaoke machine",
-    "chameleon|grandpa|peanut butter|trampoline|submarine|metal detector",
-    "rooster|bride|smoothie|refrigerator|hot air balloon|jigsaw puzzle",
-    "jellyfish|cheerleader|bubble gum|alarm clock|rocket|rubber band",
-    "beaver|janitor|nachos|rubber duck|school bus|paper airplane",
-    "koala|weather reporter|pie|lawn mower|ice cream truck|sock puppet",
-    "mosquito|butler|mushroom|ceiling fan|helicopter|teddy bear",
-    "panda|pilot|carrot|bathtub|tractor|yo-yo",
-    "walrus|ghost|wedding cake|couch|sailboat|whoopee cushion",
-    "bulldog|robot|pizza|microwave|monster truck|boomerang",
-    "snail|alien|taco|blender|garbage truck|pogo stick",
-    "eagle|tooth fairy|pancake|flashlight|tree house|water balloon",
-    "zebra|sumo wrestler|popcorn|backpack|swimming pool|snowball",
-    "turtle|yoga instructor|watermelon|sock|bowling alley|sandbox",
-    "bat|barista|burrito|mirror|car wash|swing set",
-    "moose|beekeeper|spaghetti|candle|elevator|hula hoop",
-    "parrot|umpire|pickle|hammer|escalator|jack-in-the-box",
-    "crab|caveman|donut|ladder|Ferris wheel|pinball machine",
-    "ostrich|opera singer|hot dog|scissors|carousel|gumball machine",
-    "poodle|goalie|marshmallow|stapler|sandcastle|bubble bath",
-    "rattlesnake|lifeguard|banana|piano|scarecrow|wrecking ball",
-    "dolphin|dentist|lasagna|bicycle|pumpkin|birdhouse",
-    "ladybug|pirate|pretzel|skateboard|sunflower|slot machine",
-    "bear|astronaut|cupcake|balloon|tumbleweed|crossword puzzle",
-    "toad|mime|sushi|kite|glacier|baby tooth",
-    "pelican|magician|waffle|telescope|geyser|trophy",
-    "mule|firefighter|meatball|typewriter|quicksand|treasure chest",
-    "unicorn|plumber|burger|guitar|thunderstorm|time machine",
-    "dragon|librarian|corn dog|drum|earthquake|birthday party",
-    "dinosaur|cowboy|ice cream cone|crown|comet|wedding",
+    "goalie|mountain|stapler|cactus",
+    "lifeguard|volcano|piano|Ferris wheel",
+    "dentist|waterfall|bicycle|fireworks",
+    "pirate|library|skateboard|unicorn",
+    "astronaut|hospital|balloon|burrito",
+    "mime|airport|kite|snowman",
+    "magician|zoo|telescope|ice cream truck",
+    "firefighter|beach|typewriter|parade",
+    "plumber|farm|guitar|dragon",
+    "librarian|jungle|drum|marshmallow",
+    "cowboy|desert|crown|iceberg",
+    "ninja|museum|wig|garbage truck",
+    "babysitter|school|sunglasses|time machine",
+    "mail carrier|gym|high heel|penguin",
+    "referee|bakery|bowling ball|pizza",
+    "chef|laundromat|garden hose|tornado",
+    "lumberjack|supermarket|snow globe|rocket",
+    "ballerina|movie theater|pillow|birthday party",
+    "vampire|playground|toilet|giraffe",
+    "zombie|circus|shopping cart|taco",
+    "wizard|casino|wheelbarrow|rainbow",
+    "clown|ski resort|hot tub|submarine",
+    "surgeon|water park|treadmill|wedding",
+    "substitute teacher|aquarium|lava lamp|octopus",
+    "DJ|barbershop|fire extinguisher|spaghetti",
+    "bodybuilder|fire station|smoke detector|moon",
+    "detective|post office|remote control|school bus",
+    "mermaid|graveyard|piñata|sneeze",
+    "knight|theme park|toaster|shark",
+    "scuba diver|spa|vacuum|pickle",
+    "auctioneer|diner|umbrella|cloud",
+    "toddler|train station|toothbrush|roller coaster",
+    "grandpa|gas station|trampoline|hiccup",
+    "bride|parking lot|refrigerator|sloth",
+    "cheerleader|mall|alarm clock|donut",
+    "janitor|arcade|rubber duck|thunderstorm",
+    "weather reporter|stadium|lawn mower|helicopter",
+    "butler|ice rink|ceiling fan|nightmare",
+    "pilot|space station|bathtub|gorilla",
+    "ghost|lighthouse|couch|wedding cake",
+    "robot|castle|microwave|earthquake",
+    "alien|igloo|blender|monster truck",
+    "tooth fairy|haunted house|flashlight|tattoo",
+    "sumo wrestler|tree house|backpack|skunk",
+    "yoga instructor|swimming pool|sock|popcorn",
+    "barista|bowling alley|mirror|comet",
+    "beekeeper|car wash|candle|hot air balloon",
+    "umpire|desert island|hammer|mustache",
+    "caveman|cave|ladder|dinosaur",
+    "opera singer|swamp|scissors|watermelon",
   ].map((c) => c.split('|'));
 
 
@@ -626,6 +626,42 @@ birdhouse|tree,nest,feeder|wooden,tiny,cozy|nest,hang,chirp|cozily,quietly,happi
 slot machine|casino,jackpot,coin|lucky,flashy,addictive|spin,win,gamble|luckily,loudly,greedily
 crossword puzzle|newspaper,pencil,clue|tricky,wordy,difficult|solve,fill,erase|cleverly,patiently,slowly
 baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,loosely
+library|book,librarian,shelf|quiet,dusty,silent|read,borrow,shush|quietly,silently,studiously
+hospital|doctor,nurse,ambulance|sterile,busy,clean|heal,operate,recover|carefully,urgently,quickly
+airport|plane,suitcase,runway|crowded,busy,delayed|fly,board,land|hurriedly,anxiously,quickly
+zoo|lion,cage,zookeeper|wild,noisy,smelly|roar,feed,visit|wildly,loudly,happily
+beach|sand,wave,towel|sandy,sunny,salty|swim,tan,surf|lazily,happily,warmly
+farm|cow,barn,tractor|muddy,rural,smelly|plow,milk,harvest|early,busily,slowly
+jungle|vine,monkey,parrot|humid,wild,leafy|swing,explore,climb|wildly,bravely,carefully
+desert|sand,cactus,camel|dry,hot,dusty|wander,sweat,bake|thirstily,slowly,hotly
+museum|painting,fossil,statue|ancient,quiet,fancy|display,exhibit,stare|quietly,curiously,slowly
+school|teacher,homework,desk|educational,boring,crowded|learn,study,teach|studiously,quietly,nervously
+gym|weight,treadmill,locker|sweaty,muscular,smelly|lift,sweat,stretch|strongly,tiredly,heavily
+bakery|bread,croissant,oven|warm,doughy,sweet|bake,knead,frost|warmly,sweetly,early
+laundromat|washer,dryer,sock|soapy,clean,warm|wash,fold,spin|endlessly,dizzily,slowly
+supermarket|cart,aisle,grocery|crowded,fluorescent,busy|shop,buy,stock|hungrily,quickly,impatiently
+movie theater|popcorn,screen,ticket|dark,loud,sticky|watch,snack,shush|quietly,loudly,silently
+playground|slide,swing,sandbox|noisy,fun,muddy|play,climb,swing|happily,wildly,loudly
+circus|clown,tent,acrobat|colorful,loud,wild|juggle,perform,tumble|wildly,acrobatically,hilariously
+casino|chip,dice,jackpot|flashy,lucky,noisy|gamble,bet,win|luckily,greedily,loudly
+ski resort|snow,slope,lodge|snowy,icy,cold|ski,slide,freeze|coldly,swiftly,quickly
+water park|slide,splash,pool|wet,slippery,crowded|splash,slide,swim|happily,wildly,loudly
+aquarium|fish,tank,shark|wet,blue,fishy|swim,float,gaze|silently,calmly,curiously
+barbershop|razor,haircut,chair|buzzed,tidy,fresh|shave,trim,cut|neatly,carefully,smoothly
+fire station|firetruck,pole,hose|red,heroic,brave|rescue,slide,spray|bravely,quickly,heroically
+post office|stamp,letter,package|slow,crowded,papery|mail,send,stamp|slowly,promptly,patiently
+graveyard|tombstone,ghost,zombie|spooky,creepy,dark|haunt,moan,bury|eerily,spookily,quietly
+theme park|ride,coaster,mascot|thrilling,crowded,fun|ride,scream,spin|wildly,happily,loudly
+spa|massage,robe,cucumber|relaxing,calm,steamy|relax,soak,pamper|calmly,peacefully,lazily
+diner|pancake,milkshake,booth|greasy,cozy,retro|eat,serve,flip|hungrily,greasily,cheerfully
+train station|train,ticket,platform|busy,noisy,crowded|wait,depart,arrive|impatiently,hurriedly,loudly
+gas station|pump,fuel,snack|greasy,smelly,roadside|fill,pump,refuel|quickly,greasily,hurriedly
+parking lot|car,space,meter|crowded,paved,empty|park,reverse,circle|endlessly,slowly,carefully
+mall|store,escalator,shopper|crowded,busy,fancy|shop,browse,spend|happily,endlessly,greedily
+arcade|token,joystick,prize|noisy,flashy,retro|play,score,win|loudly,frantically,happily
+stadium|crowd,team,scoreboard|loud,huge,packed|cheer,chant,score|loudly,proudly,wildly
+ice rink|skate,ice,zamboni|icy,slippery,cold|skate,slide,twirl|gracefully,clumsily,coldly
+space station|astronaut,orbit,rocket|weightless,floating,futuristic|float,orbit,dock|weightlessly,slowly,silently
 `.trim().split('\n')) {
     const [secret, n, a, v, d] = l.split('|');
     CLUES[secret] = { noun: n.split(','), adjective: a.split(','), verb: v.split(','), adverb: d.split(',') };
@@ -702,6 +738,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     INDEX = new Map();
     const add = (word, secret) => { const r = wordRoot(word); if (!INDEX.has(r)) INDEX.set(r, new Set()); INDEX.get(r).add(secret); };
     for (const w of Object.keys(CLUES)) {
+      if (!WORD_CARDS.some((c) => c.includes(w))) continue;   // the bots know words no card uses any more; skip them
       for (const list of Object.values(CLUES[w])) for (const b of list) add(b, w);
       for (const p of w.split(/[\s-]+/)) if (p.length >= 3) add(p, w);
     }
@@ -718,9 +755,18 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     return hits;
   }
   function scoreSecrets(words) {
-    const all = Object.keys(CLUES), score = new Map(all.map((w) => [w, 0]));
+    const all = WORD_CARDS.flat(), score = new Map(all.map((w) => [w, 0]));
     for (const c of words) { const hits = pointsAt(c); for (const w of hits) score.set(w, score.get(w) + 1 / hits.size); }
     return all.map((w) => ({ w, s: score.get(w) })).sort((a, b) => b.s - a.s);
+  }
+  // whether a story's words give the secret word away: the whole word or phrase, or the first word of a phrase
+  // when that word says a lot on its own (“movie” for movie theater, but not “water” for water park)
+  const PLAIN = new Set(['water', 'fire', 'post', 'theme', 'swimming', 'bowling', 'shopping', 'garden', 'remote', 'smoke', 'alarm', 'ceiling', 'rubber', 'paper', 'report', 'tooth', 'haunted', 'desert', 'train', 'parking', 'monster', 'garbage', 'school', 'hot', 'ice', 'car', 'time', 'stop', 'high', 'lava', 'snow', 'tree', 'pinball', 'gumball', 'bubble']);
+  function namesSecret(story, secret) {
+    const text = (story.title + ' ' + story.lines.map((l) => l.text).join(' ')).toLowerCase();
+    const has = (w) => new RegExp('\\b' + w.replace(/[^a-z ]/g, '') + '(s|es)?\\b').test(text);
+    const parts = secret.toLowerCase().split(/[\s-]+/);
+    return has(parts.join(' ')) || (parts.length > 1 && parts[0].length >= 3 && !PLAIN.has(parts[0]) && has(parts[0]));
   }
   const fillIn = (text, word, secretShown) => text.replace('★', secretShown || 'BLANK').replace('___', word);
 
@@ -757,9 +803,12 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
       this.phase = 'pick';
     }
     writers() { const w = []; for (let k = 1; k < this.N; k++) w.push((this.guesser + k) % this.N); return w; }
+    // the next story that doesn't name the secret word (no “The BLANK Goes to the Beach” when it's the beach)
     drawStory() {
       if (!this.storyDeck.length) this.storyDeck = shuffle(STORIES.map((s) => s.id), this.rng);
-      return this.storyDeck.pop();
+      for (let k = this.storyDeck.length - 1; k >= 0; k--) if (!namesSecret(STORIES[this.storyDeck[k]], this.secret)) return this.storyDeck.splice(k, 1)[0];
+      const ok = STORIES.filter((st) => !namesSecret(st, this.secret));   // every story left names it: borrow one from the rest
+      return ok[Math.floor(this.rng() * ok.length)].id;
     }
     // which lines of a story a round uses, for this many clues
     linesFor(K) { const drop = RULES.skippable.slice(0, Math.max(0, 5 - K)); return [0, 1, 2, 3, 4].filter((i) => !drop.includes(i)); }
@@ -779,9 +828,9 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
         this.newGame((this.first + 1) % this.N); return { ok: true };
       }
       if (this.phase === 'pick') {
-        if (t !== 'pick') return no(isG ? 'Pick a number from 1 to 6.' : 'The guesser is picking a number.');
+        if (t !== 'pick') return no(isG ? 'Pick a number from 1 to ' + CATEGORIES.length + '.' : 'The guesser is picking a number.');
         if (!isG) return no('Only the guesser picks the number.');
-        const i = a.i | 0; if (i < 0 || i > 5) return no('Pick a number from 1 to 6.');
+        const i = a.i | 0; if (i < 0 || i >= CATEGORIES.length) return no('Pick a number from 1 to ' + CATEGORIES.length + '.');
         this.pick = i; this.secret = WORD_CARDS[this.card][i];
         this.deal(); this.phase = 'write';
         return { ok: true };
@@ -847,7 +896,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     humans() { return this.bots.some((b) => !b); }
     botStep() {
       const g = this.guesser, bot = (s) => this.bots[s];
-      if (this.phase === 'pick') return bot(g) && this.act(g, { t: 'pick', i: Math.floor(this.rng() * 6) }).ok;
+      if (this.phase === 'pick') return bot(g) && this.act(g, { t: 'pick', i: Math.floor(this.rng() * CATEGORIES.length) }).ok;
       if (this.phase === 'write') {
         const k = this.slots.findIndex((s) => !s.word && bot(s.writer));
         return k >= 0 && this.act(this.slots[k].writer, { t: 'write', slot: k, word: this.botWord(k) }).ok;
@@ -915,7 +964,7 @@ baby tooth|pillow,gap,coin|wiggly,loose,tiny|wiggle,fall,pull|gently,painfully,l
     }
   }
 
-  const api = { Game, RULES, RANKS, POS, STORIES, WORD_CARDS, CATEGORIES, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
+  const api = { Game, RULES, RANKS, POS, STORIES, WORD_CARDS, CATEGORIES, namesSecret, CLUES, VAGUE, sameWord, norm, wordWhy, fillIn, related, scoreSecrets };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RadLibs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
