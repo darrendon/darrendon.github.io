@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="/assets/css/dev-table.css?v=79371b01">
 <style>
   body{--t-bg:#FFF4E2;--t-card:#FFFCF6;--t-ink:#241B33;--t-muted:#6A5F78;--t-line:#EBDCC4;--t-accent:#E8417A;--t-accent-ink:#fff;--t-mast:#2A1F4D;--t-mast-ink:#FFF4E2;
-    --noun:#2E9A6B;--adjective:#E07A1F;--verb:#3E7CC4;--adverb:#B4479C;--sun:#FFD23F;--beep:#16111F}
+    --noun:#2E9A6B;--adjective:#E07A1F;--verb:#3E7CC4;--adverb:#B4479C;--sun:#FFD23F;--secretbar:#16111F}
   .dt-mast h1{font-family:"Bagel Fat One",Jost,sans-serif;font-weight:400;font-size:clamp(40px,8vw,60px);color:var(--sun);letter-spacing:.01em;text-shadow:3px 3px 0 #E8417A}
   .dt-sub b{color:var(--sun)}
-  .mast-beep{display:inline-block;margin-top:12px;font:800 13px/1 Archivo,Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#FFF4E2}
-  .mast-beep i{font-style:normal;display:inline-block;background:var(--beep);color:#fff;border:1.5px solid #FFF4E2;padding:5px 9px;border-radius:6px;transform:rotate(-3deg);margin:0 4px}
+  .mast-secretbar{display:inline-block;margin-top:12px;font:800 13px/1 Archivo,Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#FFF4E2}
+  .mast-secretbar i{font-style:normal;display:inline-block;background:var(--secretbar);color:#fff;border:1.5px solid #FFF4E2;padding:5px 9px;border-radius:6px;transform:rotate(-3deg);margin:0 4px}
   .c0{--c:#3E7CC4}.c1{--c:#E8417A}.c2{--c:#2E9A6B}.c3{--c:#8E5BC7}.c4{--c:#E07A1F}.c5{--c:#1C9AA5}
 
   .rl{display:flex;flex-direction:column;gap:14px;max-width:1040px;margin:0 auto}
@@ -35,9 +35,9 @@
   .stars{font-size:15px;letter-spacing:.06em;color:#C98712;white-space:nowrap}
   .stars b{color:var(--t-ink);letter-spacing:0}
 
-  /* BEEP: the censor bar where the secret word goes */
-  .beep{display:inline-block;background:var(--beep);color:#fff;font:800 .78em/1 Archivo,Jost,sans-serif;letter-spacing:.14em;padding:.28em .5em .24em;border-radius:5px;transform:rotate(-2deg);vertical-align:.08em;margin:0 .1em}
-  .beep.shown{background:var(--t-accent);letter-spacing:.02em;text-transform:none;font-weight:700}
+  /* BLANK: the censor bar where the secret word goes */
+  .secretbar{display:inline-block;background:var(--secretbar);color:#fff;font:800 .78em/1 Archivo,Jost,sans-serif;letter-spacing:.14em;padding:.28em .5em .24em;border-radius:5px;transform:rotate(-2deg);vertical-align:.08em;margin:0 .1em}
+  .secretbar.shown{background:var(--t-accent);letter-spacing:.02em;text-transform:none;font-weight:700}
   .fill{font-weight:700;color:var(--pc);border-bottom:2.5px solid var(--pc);padding:0 .08em}
   .p-noun{--pc:var(--noun)}.p-adjective{--pc:var(--adjective)}.p-verb{--pc:var(--verb)}.p-adverb{--pc:var(--adverb)}
 
@@ -55,7 +55,7 @@
   .scard.face::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:12px 0 0 12px;background:var(--pc)}
   .scard.face .ty{font:800 10.5px/1 Archivo,Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--t-muted);display:flex;justify-content:space-between;gap:8px}
   .scard.face .ty .who{font:600 13px/1 Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--t-ink)}
-  .log .miss{font:800 10.5px/1 Archivo,Jost,sans-serif;letter-spacing:.12em;background:var(--beep);color:#fff;padding:4px 6px;border-radius:4px}
+  .log .miss{font:800 10.5px/1 Archivo,Jost,sans-serif;letter-spacing:.12em;background:var(--secretbar);color:#fff;padding:4px 6px;border-radius:4px}
   .scard.face .tx{font:500 clamp(18px,2.6vw,22px)/1.45 Figtree,Jost,sans-serif;margin-top:6px}
   .scard.next{outline:3px dashed var(--t-accent);outline-offset:3px}
   .scard.mine{flex-direction:column;gap:10px}
@@ -93,7 +93,7 @@
   .quiet{border-radius:12px;padding:12px 14px;background:#FFF0D4;border:1px solid #F1D9A8;font-size:15px}
   .final{text-align:center;padding:clamp(16px,4vw,28px) 14px}
   .final .ban{display:inline-block;font:400 clamp(32px,7vw,54px)/1 "Bagel Fat One",Jost,sans-serif;padding:8px 18px;border:4px solid currentColor;border-radius:12px;transform:rotate(-3deg)}
-  .final .ban.win{color:#1F7A4D}.final .ban.lose{color:var(--beep)}.final .ban.rad{color:var(--t-accent)}
+  .final .ban.win{color:#1F7A4D}.final .ban.lose{color:var(--secretbar)}.final .ban.rad{color:var(--t-accent)}
   .final p{margin:12px 0 0;font-size:18px}
   .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
   .log li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:7px 0;border-top:1px solid #F1E5D2;font-size:14.5px}
@@ -115,16 +115,17 @@
   const R = window.RadLibs, esc = DevTable.esc, T = window.Tabletop;
   const snd = (n) => { try { T && T.sound(n); } catch (e) {} };
   const name = (v, s) => (v.players[s] ? v.players[s].name : 'Seat ' + (s + 1)).replace(/\s*\(bot\)$/, '');
-  const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat ? ' (you)' : '') + '</span>';
+  const who = (v, s, you) => '<span class="who c' + s + '"><span class="pip"></span>' + esc(name(v, s)) + (you && s === v.seat && name(v, s) !== 'You' ? ' (you)' : '') + '</span>';
   const TYPE = { opening: 'Opening', middle: 'Middle', ending: 'Ending' };
   const starStr = (n) => (n ? '★'.repeat(n) : '—');
 
-  // a face-up sentence: BEEP where the secret word goes (or the word itself once the round is over), the writer's word in its colour
+  // a face-up sentence: BLANK where the secret word goes (or the word itself once the round is over), the writer's word in its colour
   function sentenceHTML(sl, secret) {
-    const [a, rest] = sl.text.split('★'), [b, c] = rest.split('___');
-    const beep = secret ? '<span class="beep shown">' + esc(secret) + '</span>' : '<span class="beep">BEEP</span>';
-    return esc(a) + beep + esc(b) + '<span class="fill">' + esc(sl.word) + '</span>' + esc(c);
+    const bar = secret ? '<span class="secretbar shown">' + esc(secret) + '</span>' : '<span class="secretbar">BLANK</span>';
+    // the ★ and the blank can come in either order ("the extremely ___ ★")
+    return sl.text.split(/(★|___)/).map((part) => (part === '★' ? bar : part === '___' ? '<span class="fill">' + esc(sl.word) + '</span>' : esc(part))).join('');
   }
+
 
   /* What you're typing lives here, not in the page, so a new view (someone else acted) never wipes it. */
   const ui = { key: '', drafts: {}, why: {}, guess: '', last: null };
@@ -163,7 +164,7 @@
     const rows = [];
     for (let r = 1; r <= v.rounds; r++) {
       const h = v.history.find((x) => x.round === r);
-      rows.push(h ? '<li><span>' + r + '. ' + who(v, h.guesser) + ' · <span class="w">' + esc(h.secret) + '</span></span><span class="stars">' + (h.stars ? '★'.repeat(h.stars) : '<span class="miss">BEEP</span>') + '</span></li>'
+      rows.push(h ? '<li><span>' + r + '. ' + who(v, h.guesser) + ' · <span class="w">' + esc(h.secret) + '</span></span><span class="stars">' + (h.stars ? '★'.repeat(h.stars) : '<span class="miss">BLANK</span>') + '</span></li>'
         : '<li class="blank"><span>' + r + '.' + (r === v.round && v.phase !== 'over' ? ' ' + esc(name(v, v.guesser)) + ', now' : '') + '</span><span></span></li>');
     }
     return '<div class="panel"><h3>The rounds</h3><ol class="log">' + rows.join('') + '</ol><p class="muted" style="margin-top:8px">Right with a card still face down: ' + starStr(v.early) + '. Right after the last card: ' + starStr(v.late) + '.</p></div>';
@@ -173,7 +174,7 @@
   function backHTML(v, sl, k, extra) {
     const P = R.POS[sl.pos];
     return '<div class="scard back p-' + sl.pos + (extra || '') + '"><span class="ty">' + (k + 1) + ' · ' + TYPE[sl.type] + '</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>' +
-      '<span class="by c' + sl.writer + '"><span class="pip"></span>' + esc(name(v, sl.writer)) + (sl.writer === v.seat ? ' (you)' : '') + (v.phase === 'write' && sl.done ? ' <span class="ok">✓</span>' : '') + '</span></div>';
+      '<span class="by c' + sl.writer + '"><span class="pip"></span>' + esc(name(v, sl.writer)) + (sl.writer === v.seat && name(v, sl.writer) !== 'You' ? ' (you)' : '') + (v.phase === 'write' && sl.done ? ' <span class="ok">✓</span>' : '') + '</span></div>';
   }
   function faceHTML(v, sl, k, secret) {
     return '<div class="scard face p-' + sl.pos + '" data-k="c' + k + '"><span class="ty"><span>' + (k + 1) + ' · ' + TYPE[sl.type] + ' · ' + R.POS[sl.pos].label + '</span>' + who(v, sl.writer, true) + '</span><span class="tx">' + sentenceHTML(sl, secret) + '</span></div>';
@@ -224,20 +225,20 @@
     } else if (G) {
       const worth = left ? v.early : v.late;
       ctl = '<div class="panel guess"><h3>Read it out loud</h3>' +
-        (left ? '<p class="muted" style="margin-bottom:10px">Flip the next card and read it to the table, saying “BEEP” for the black bar.</p><button class="dt-btn go" data-flip>Flip card ' + (v.flipped + 1) + ' of ' + n + '</button>' : '<p class="muted">That’s the whole story.</p>') +
-        (v.flipped ? '<div style="margin-top:14px"><span class="worth">A right guess now: ' + starStr(worth) + '</span><form data-guess><input class="rl-in" data-f="guess" data-guessin maxlength="' + v.maxGuess + '" placeholder="What’s the BEEP?" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(ui.guess) + '"><button class="dt-btn' + (left ? '' : ' go') + '" type="submit">Guess</button></form><p class="muted" style="margin-top:8px">One guess. Wrong is no stars.' + (left ? ' Wait for more cards and a right guess is ' + starStr(v.late) + '.' : '') + '</p></div>' : '') + '</div>';
+        (left ? '<p class="muted" style="margin-bottom:10px">Flip the next card and read it to the table, saying “BLANK” for the black bar.</p><button class="dt-btn go" data-flip>Flip card ' + (v.flipped + 1) + ' of ' + n + '</button>' : '<p class="muted">That’s the whole story.</p>') +
+        (v.flipped ? '<div style="margin-top:14px"><span class="worth">A right guess now: ' + starStr(worth) + '</span><form data-guess><input class="rl-in" data-f="guess" data-guessin maxlength="' + v.maxGuess + '" placeholder="What’s the BLANK?" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(ui.guess) + '"><button class="dt-btn' + (left ? '' : ' go') + '" type="submit">Guess</button></form><p class="muted" style="margin-top:8px">One guess. Wrong is no stars.' + (left ? ' Wait for more cards and a right guess is ' + starStr(v.late) + '.' : '') + '</p></div>' : '') + '</div>';
     } else {
       ctl = '<div class="panel"><h3>The secret word</h3><p class="big-q">' + esc(v.secret) + '</p><p class="muted">' + who(v, v.guesser) + ' is reading the story out loud' + (v.flipped ? ' and can guess at any time' : '') + '. No hints!</p></div>';
     }
-    const title = judging ? (G ? 'Checking your guess…' : 'Does it count?') : G ? (v.flipped ? 'What’s the BEEP?' : 'Read the story') : 'Story time';
+    const title = judging ? (G ? 'Checking your guess…' : 'Does it count?') : G ? (v.flipped ? 'What’s the BLANK?' : 'Read the story') : 'Story time';
     return head(v, title) + '<div class="stage"><div class="side"><div class="story">' + cards + '</div></div><aside class="side">' + ctl + sideHTML(v) + '</aside></div>';
   }
   function resultHTML(v) {
     const r = v.result, g = v.guess, last = v.round >= v.rounds;
     const line = r.win ? (g.early ? 'Guessed with ' + (g.at === 1 ? 'one card' : g.at + ' cards') + ' face up, before the end of the story.' : 'Guessed after the whole story.') + (r.how === 'judged' ? ' The writers counted <b>' + esc(g.word) + '</b>.' : '')
       : 'The guess was <b>' + esc(g.word) + '</b>.';
-    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? '+' + starStr(r.stars) : 'BEEP!') + '</span><p>The secret word was <b>' + esc(v.secret) + '</b>.</p><p class="muted" style="margin-top:6px">' + line + '</p>' +
-      '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-next>' + (last ? 'See the final score' : 'Next round: ' + esc(name(v, (v.guesser + 1) % v.players.length)) + ((v.guesser + 1) % v.players.length === v.seat ? ' (you)' : '') + ' guesses') + '</button></div></div>' +
+    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? '+' + starStr(r.stars) : 'Drew a BLANK') + '</span><p>The secret word was <b>' + esc(v.secret) + '</b>.</p><p class="muted" style="margin-top:6px">' + line + '</p>' +
+      '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-next>' + (last ? 'See the final score' : 'Next round: ' + esc(name(v, (v.guesser + 1) % v.players.length)) + ((v.guesser + 1) % v.players.length === v.seat && name(v, v.seat) !== 'You' ? ' (you)' : '') + ' guesses') + '</button></div></div>' +
       '<div class="stage"><div class="side"><h3 style="margin:0;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-muted)">The whole story</h3><div class="story">' + v.slots.map((s, k) => faceHTML(v, s, k, v.secret)).join('') + '</div></div><aside class="side">' + sideHTML(v) + '</aside></div>';
   }
   function overHTML(v) {
@@ -272,19 +273,20 @@
     on('[data-again]', 'click', (e, b) => api.act({ t: 'again' }, b));
   }
 
-  const mast = '<h1>Rad Libs</h1><span class="mast-beep">Fill in the blanks · Guess the <i>BEEP</i></span>';
+  const mast = '<h1>Rad Libs</h1><span class="mast-secretbar">Fill in the blanks · Guess the <i>BLANK</i></span>';
   DevTable.mount(document.getElementById('app'), {
-    id: 'rad-libs', title: 'Rad Libs', blurb: '3–6 players · 15–20 minutes · online tables', mast,
+    id: 'rad-libs', title: 'Rad Libs', blurb: '3–6 players · 15–20 minutes', mast,
     minPlayers: R.RULES.minPlayers, maxPlayers: R.RULES.maxPlayers, defaultPlayers: 4,
-    bots: false, chat: true,
+    botNote: 'Bots write from short word lists, so their clues are simple. When you’re the guesser, you read the story to yourself.',
+    chat: true,
     create: (players, opts) => new R.Game(players, opts),
     render,
     rules:
       '<p><b>One player guesses, everyone else writes.</b> The guesser picks a number from 1 to 6 on a word card they can’t see. Everyone else sees the secret word.</p>' +
       '<p><b>Write blind.</b> Each writer gets a sentence card face down and sees only its back: whether it’s the Opening, a Middle or the Ending of the story, and the kind of word it needs (a noun, adjective, verb or adverb). Write one word that points at the secret word. With three players, each writer writes two cards.</p>' +
-      '<p><b>Story time.</b> The guesser flips the cards in order and reads the story out loud, saying “BEEP” wherever the secret word goes: “Nobody at the family reunion expected the BEEP to be so <u>grumpy</u>.”</p>' +
+      '<p><b>Story time.</b> The guesser flips the cards in order and reads the story out loud, saying “BLANK” wherever the secret word goes: “Nobody at the family reunion expected the BLANK to be so <u>grumpy</u>.”</p>' +
       '<p><b>Guess early for more.</b> After any card, the guesser can guess once. Right with a card still face down is two stars, right after the whole story is one, and wrong is none. The guesser moves one seat each round; after seven rounds, see how rad you were.</p>' +
-      '<p><b>Online only for now.</b> Host a table, share the code, and play with everyone on a call so the guesser can read the story out loud. Rad Libs needs at least three people.</p>',
+      '<p><b>Bots or friends.</b> Play against bots right here, or host a table, share the code, and play with everyone on a call so the guesser can read the story out loud.</p>',
   });
 })();
 </script>

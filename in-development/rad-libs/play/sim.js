@@ -1,4 +1,4 @@
-// Headless check of the rules engine with scripted players: node sim.js [games per player count]
+// Headless check of the rules engine: node sim.js [scripted games per player count] [bot games per player count]
 // There are no bots in Rad Libs (writers write real words about the secret word), so the scripted players
 // write random legal words, the guesser flips a random number of cards and guesses right or wrong, and
 // everyone sometimes tries something illegal. Fails loudly if a rule breaks.
@@ -98,3 +98,27 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
   }
 }
 console.log('ok:', games, 'games,', rounds, 'rounds |', early, 'early,', late, 'late,', misses, 'misses,', judged, 'judged |', refused, 'refused moves |', JSON.stringify(dist));
+
+// Bot tables: every seat a bot, played through botStep alone. Prints how the bots score at each player count.
+const B = +process.argv[3] || 2000;
+for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
+  let stars = 0, early = 0, late = 0, miss = 0, upAt = 0, vague = 0, written = 0;
+  const ranks = {};
+  for (let g = 0; g < B; g++) {
+    const game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'B' + i, bot: true })), {});
+    let steps = 0;
+    while (game.phase !== 'over') {
+      assert(++steps < 5000, 'bot game stuck in ' + game.phase);
+      const before = game.phase;
+      assert(game.botStep(), 'no bot moved in ' + before);
+      if (before !== 'result' && game.phase === 'result') {
+        const h = game.history[game.history.length - 1];
+        upAt += h.at / h.of; h.stars === 2 ? early++ : h.stars === 1 ? late++ : miss++;
+        for (const s of game.slots) { written++; if (D.VAGUE[D.SENTENCES[s.card].pos].includes(s.word)) vague++; assert(!D.wordWhy(s.word, game.secret), 'a bot wrote an illegal word: ' + s.word + ' for ' + game.secret); }
+      }
+    }
+    stars += game.stars; ranks[game.view(0).rank] = (ranks[game.view(0).rank] || 0) + 1;
+  }
+  const R = early + late + miss;
+  console.log(n + 'p bots: avg ' + (stars / B).toFixed(1) + '/14 stars | early ' + (100 * early / R).toFixed(0) + '%, late ' + (100 * late / R).toFixed(0) + '%, miss ' + (100 * miss / R).toFixed(0) + '% | guessed after ' + (100 * upAt / R).toFixed(0) + '% of the story | vague words ' + (100 * vague / written).toFixed(0) + '% | ' + JSON.stringify(ranks));
+}
