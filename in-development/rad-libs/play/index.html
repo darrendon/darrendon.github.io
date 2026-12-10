@@ -273,7 +273,7 @@
     on('[data-again]', 'click', (e, b) => api.act({ t: 'again' }, b));
   }
 
-  const mast = '<h1>Rad Libs</h1><span class="mast-secretbar">Fill in the blanks · Guess the <i>BLANK</i></span>';
+  const mast = '<h1>Rad Libs</h1><span class="mast-secretbar">Fill in the blank</span>';
   DevTable.mount(document.getElementById('app'), {
     id: 'rad-libs', title: 'Rad Libs', blurb: '3–6 players · 15–20 minutes', mast,
     minPlayers: R.RULES.minPlayers, maxPlayers: R.RULES.maxPlayers, defaultPlayers: 4,
