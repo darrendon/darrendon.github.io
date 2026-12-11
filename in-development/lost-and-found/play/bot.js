@@ -3,8 +3,9 @@
    Reading a detail: the blank is boiled down to word stems and thesaurus groups and matched against what the
    bot knows about a thing on that card's subject. A match counts for it; a fill the bot knows from that subject
    but not for this thing counts against it; failing that it checks everything else it knows about the thing, and
-   failing that it still knows the lost item shares something with the item the customer pointed at.
-   As the customer a bot plays the card, blank and wrong item that leave the fewest pictures still possible.
+   failing that it still knows the detail is true of something that was on the counter.
+   As the customer a bot plays the card and blank that leave the fewest pictures still possible, and only
+   details that are true of something on the counter.
    As a clerk it scores every picture against the details, brings up its best guesses, sorts its own tags and
    suggests what to hand over; it always agrees with a person's suggestion. */
 (function (root) {
@@ -189,7 +190,7 @@
     // the pictures the details so far haven't ruled out
     function alive(g) {
       const out = ITEMS.map(() => true);
-      for (const c of g.clues) { const A = findThing(c.anchorWord); ITEMS.forEach((t, k) => { if (!out[k]) return; const s = truth(c.card, c.fill, t); if (t === A || (s != null && s <= -0.5)) out[k] = false; }); }
+      for (const c of g.clues) ITEMS.forEach((t, k) => { if (!out[k]) return; const s = truth(c.card, c.fill, t); if (s != null && s <= -0.5) out[k] = false; });
       return out;
     }
 
@@ -199,11 +200,11 @@
       const left = new Map();
       const leftBy = (card, fill) => { const key = card + '|' + fill; if (!left.has(key)) left.set(key, ITEMS.reduce((n, t, k) => n + (live[k] && truth(card, fill, t) > 0 ? 1 : 0), 0)); return left.get(key); };
       g.slots.forEach((sl, i) => {
-        if (sl.status !== 'ok' || sl.secret) return;
-        const A = slotThing(sl); if (A === S) return;
+        if (sl.status !== 'ok') return;
+        const A = slotThing(sl);   // true of at least one thing on the counter, whichever it is
         for (const card of g.hand) {
-          for (const fill of options(card, S, A, sl.dealt ? '' : sl.word)) if (legal(card, fill)) cands.push({ card, anchor: i, fill, count: leftBy(card, fill) });
-          if (U[card] && legal(card, U[card])) last.push({ card, anchor: i, fill: U[card] });
+          for (const fill of options(card, S, A, sl.word)) if (legal(card, fill)) cands.push({ card, fill, count: leftBy(card, fill) });
+          if (U[card] && legal(card, U[card])) last.push({ card, fill: U[card] });
         }
       });
       if (cands.length) {
@@ -213,23 +214,20 @@
       }
       if ((g.botRedraws || 0) < 6) return 'redraw';   // a bot with nothing true to say may throw back its hand up to six times a detail
       if (last.length) return pick(g, last);
-      const i = g.slots.findIndex((sl) => sl.status === 'ok' && !sl.secret);
-      return { card: g.hand.find((c) => c !== 97 && c !== 98 && !/\b(a|an) ___/.test(CLUES[c])) || g.hand[0], anchor: i, fill: 'something' };
+      return { card: g.hand.find((c) => c !== 97 && c !== 98 && !/\b(a|an) ___/.test(CLUES[c])) || g.hand[0], fill: 'something' };
     }
     // how well every picture fits the details so far; pictures the customer pointed at are out
     function scores(g) {
       const sc = ITEMS.map(() => 0);
       for (const c of g.clues) {
-        const A = findThing(c.anchorWord);
-        ITEMS.forEach((t, k) => { const s = truth(c.card, c.fill, t); sc[k] += s == null ? (shares(c.card, t, A) ? 1 : 0) : s > 0 ? 3 * s : 4 * s; if (t === A) sc[k] -= 99; });
+        // a detail the bot can't read is still true of something that was on the counter when it was given
+        const there = (c.counter || []).map(findThing).filter(Boolean);
+        ITEMS.forEach((t, k) => { const s = truth(c.card, c.fill, t); sc[k] += s == null ? (there.some((A) => A !== t && shares(c.card, t, A)) ? 1 : 0) : s > 0 ? 3 * s : 4 * s; });
       }
       return sc;
     }
-    function best(g, skip, final) {
+    function best(g, skip) {
       const sc = scores(g);
-      // for the hand-over: something that has sat on the counter through detail after detail and was never pointed at
-      // is more likely the lost item, since the customer can't point at their own
-      if (final) for (const sl of g.slots) if (sl.status === 'ok' && sl.survived) { const t = slotThing(sl), k = t ? ITEMS.indexOf(t) : -1; if (k >= 0) sc[k] += 0.45 * sl.survived; }
       const order = ITEMS.map((_, k) => k).filter((k) => !skip(k)).sort((a, b) => sc[b] - sc[a]);
       const top = order.filter((k) => sc[k] >= sc[order[0]] - 0.5).slice(0, 4);
       return pick(g, top.length ? top : order);
@@ -257,7 +255,7 @@
           const sl = g.slots[i];
           if (sl.status !== 'judge' || !botClerks.includes(sl.owner)) continue;
           const t = slotThing(sl), s = t ? truth(g.pending.card, g.pending.fill, t) : null;
-          return act(sl.owner, { t: 'keep', slot: i, ok: !(s != null && s <= -0.5) });
+          return act(sl.owner, { t: 'keep', slot: i, ok: !(s != null && s <= -0.5) }) || act(sl.owner, { t: 'keep', slot: i, ok: true });   // one item always stays
         }
         return false;
       }
@@ -273,12 +271,12 @@
           const c = g.botDetail ? g.botDetail(chooseDetail(g)) : chooseDetail(g);
           if (c === 'redraw') { g.botRedraws = (g.botRedraws || 0) + 1; return act(K, { t: 'redraw' }); }
           g.botRedraws = 0;
-          return act(K, { t: 'clue', card: c.card, fill: c.fill, anchor: c.anchor });
+          return act(K, { t: 'clue', card: c.card, fill: c.fill });
         }
         return false;
       }
       // out of details: a bot says what it would hand over; people can agree or suggest something else
-      if (g.phase === 'accuse' && !g.proposal && botClerks.length) return act(botClerks[0], { t: 'propose', word: ITEMS[best(g, () => false, true)].name });
+      if (g.phase === 'accuse' && !g.proposal && botClerks.length) return act(botClerks[0], { t: 'propose', word: ITEMS[best(g, () => false)].name });
       return false;
     }
     return { step, truth, options, scores, chooseDetail, findThing, keys, paraphrase, V, U, known: THINGS.length };
