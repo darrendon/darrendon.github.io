@@ -24,7 +24,7 @@
     maxFill: 40,           // longest fill-in for a detail card's blank
   };
 
-  /* The 100 detail cards. Each names one property with a blank the customer fills in; any card works at any
+  /* The 98 detail cards. Each names one property with a blank the customer fills in; any card works at any
      point in the game, because the blank sets how sharp it is ("It's a kind of tool" or "...kitchen towel"). */
   const CLUES = [
     "It's mostly made of ___",
@@ -124,8 +124,8 @@
     "You'd see it on a ___ list",
     "You'd want one on a ___",
     "It's usually ___ when you get it",
-    "Its name has the letter ___",
-    "Its name starts with the letter ___",
+    
+    
     "You'd see a picture of it in a ___",
   ];
 
@@ -199,6 +199,8 @@
       this.rng = () => { let x = this.rs; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; this.rs = x; return x / 4294967296; };
       this.undoStack = [];
       this.tries = RULES.tryOptions.includes(+opts.tries) ? +opts.tries : RULES.tries;
+      // for tests: opts.hand changes the hand size (3–7), and 0 means no hand at all: any card, any time
+      this.handSize = opts.hand === 0 ? 0 : opts.hand >= 3 && opts.hand <= 7 ? opts.hand | 0 : RULES.hand;
       this.gameNo = 0; this.won = 0; this.lost = 0;
       this.cardBag = []; this.clueBag = [];
       this.newCase(opts.knower == null ? 0 : opts.knower % this.N);
@@ -223,9 +225,13 @@
       this.knower = knower;
       this.phase = 'pick';
       this.secretCard = this.drawCard();
-      this.hand = []; for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
+      this.dealHand();
       const G = this.guessers();
       this.asker = G[Math.floor(this.rng() * G.length)];
+    }
+    dealHand() {
+      if (!this.handSize) { this.hand = CLUES.map((_, i) => i); return; }
+      this.hand = []; for (let i = 0; i < this.handSize; i++) this.hand.push(this.drawClue());
     }
     triesUsed() { return this.history.length; }
     passTurn() { const G = this.guessers(); this.asker = G[(G.indexOf(this.asker) + 1) % G.length]; }
@@ -303,8 +309,9 @@
         const bot = this.players[seat].bot;   // a bot only knows so much, so it may throw back more than once
         if (this.redrawsLeft <= 0 && !bot) return no('You’ve already thrown back your hand for this customer.');
         if (this.redrawsLeft > 0) this.redrawsLeft--;
+        if (!this.handSize) return no('Every card is already yours.');
         const old = this.hand; this.hand = [];
-        for (let i = 0; i < RULES.hand; i++) this.hand.push(this.drawClue());
+        for (let i = 0; i < this.handSize; i++) this.hand.push(this.drawClue());
         this.clueBag = old.concat(this.clueBag).filter((c) => !this.hand.includes(c));   // thrown-back cards go to the bottom
         return { ok: true };
       }
@@ -346,7 +353,7 @@
         // The detail has to be true of both the lost item and the thing held up. That's on the customer's honor.
         const prompt = CLUES[card];
         this.history.push({ word: this.current.word, by: this.current.by, card, prompt, fill, text: fillClue(prompt, fill) });
-        this.hand.splice(this.hand.indexOf(card), 1); this.hand.push(this.drawClue());
+        if (this.handSize) { this.hand.splice(this.hand.indexOf(card), 1); this.hand.push(this.drawClue()); }
         this.current = null;
         if (this.triesUsed() >= this.tries) { this.finish(false, 'out'); return { ok: true }; }
         this.passTurn();
@@ -384,7 +391,7 @@
     }
   }
 
-  const SNAP = ['rs', 'phase', 'suggested', 'knower', 'secret', 'secretItem', 'secretCard', 'hand', 'redrawsLeft', 'asker', 'current', 'history', 'result', 'gameNo', 'won', 'lost', 'cardBag', 'clueBag'];
+  const SNAP = ['rs', 'phase', 'suggested', 'knower', 'secret', 'secretItem', 'secretCard', 'hand', 'redrawsLeft', 'handSize', 'asker', 'current', 'history', 'result', 'gameNo', 'won', 'lost', 'cardBag', 'clueBag'];
   const api = { Game, RULES, CLUES, ITEMS, CARDS, WORD_CARDS, sameWord, norm, fillClue, joined, namesItem, namesAny, itemOf, isItem };
   const makeBot = NODE ? require('./bot.js') : root.LostAndFoundBot;
   const Bot = makeBot ? makeBot(api) : null;

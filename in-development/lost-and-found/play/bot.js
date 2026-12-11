@@ -39,10 +39,10 @@
       73: (t) => D(t, 'around'), 74: (t) => D(t, 'freq'), 76: (t) => D(t, 'takes'), 77: (t) => D(t, 'routine'), 78: (t) => D(t, 'with'), 79: (t) => D(t, 'room'), 80: (t) => D(t, 'needs'),
       81: (t) => D(t, 'kind'), 82: (t) => D(t, 'room'), 83: (t) => D(t, 'keep').concat(D(t, 'goes')), 84: (t) => D(t, 'puton'), 85: (t) => D(t, 'together'), 86: (t) => D(t, 'pack').concat(D(t, 'many')),
       87: (t) => D(t, 'pack').map(plural), 90: (t) => D(t, 'gift').map((g) => PROPER[g] || g), 91: (t) => D(t, 'place').map(plural).concat(D(t, 'region'), D(t, 'season')),
-      92: (t) => D(t, 'many'), 93: (t) => D(t, 'unit'), 94: (t) => D(t, 'list').map((g) => PROPER[g] || g), 95: (t) => D(t, 'trip').concat(D(t, 'day')), 96: (t) => D(t, 'new'), 99: (t) => D(t, 'book'),
+      92: (t) => D(t, 'many'), 93: (t) => D(t, 'unit'), 94: (t) => D(t, 'list').map((g) => PROPER[g] || g), 95: (t) => D(t, 'trip').concat(D(t, 'day')), 96: (t) => D(t, 'new'), 97: (t) => D(t, 'book'),
     };
     // fills that are true of nearly anything: the last resort when a wrong item shares nothing the bot knows
-    const U = { 0: 'matter', 2: 'name', 3: 'germs', 4: 'bigger picture', 26: 'picture book', 29: 'Earth', 31: 'the world', 34: 'on Earth', 36: 'picture book', 59: 'on Earth', 64: 'past', 68: 'dictionary', 70: 'some people', 71: 'volcano', 72: 'professional', 86: 'country', 91: 'many places', 95: 'desert island', 1: 'atoms', 5: 'Earth', 7: 'old', 10: 'shape', 13: 'germs', 14: 'sizes', 15: 'speck of dust', 16: 'mountain', 17: 'speck of dust', 18: 'mountain', 19: 'stadium', 20: 'speck of dust', 24: 'misuse', 25: 'look at', 50: 'photograph', 51: 'be found', 54: 'lost', 62: 'wet', 63: 'sniff', 80: 'space', 81: 'thing', 87: 'different sizes', 88: 'a mansion', 89: 'nothing', 96: 'whole', 99: 'dictionary' };
+    const U = { 0: 'matter', 2: 'name', 3: 'germs', 4: 'bigger picture', 26: 'picture book', 29: 'Earth', 31: 'the world', 34: 'on Earth', 36: 'picture book', 59: 'on Earth', 64: 'past', 68: 'dictionary', 70: 'some people', 71: 'volcano', 72: 'professional', 86: 'country', 91: 'many places', 95: 'desert island', 1: 'atoms', 5: 'Earth', 7: 'old', 10: 'shape', 13: 'germs', 14: 'sizes', 15: 'speck of dust', 16: 'mountain', 17: 'speck of dust', 18: 'mountain', 19: 'stadium', 20: 'speck of dust', 24: 'misuse', 25: 'look at', 50: 'photograph', 51: 'be found', 54: 'lost', 62: 'wet', 63: 'sniff', 80: 'space', 81: 'thing', 87: 'different sizes', 88: 'a mansion', 89: 'nothing', 96: 'whole', 97: 'dictionary' };
     // ladders for the comparing cards: the word at a level stands for things of that size, weight or price
     const SIZE = ['speck of dust', 'pea', 'walnut', 'lemon', 'coffee mug', 'shoebox', 'microwave', 'refrigerator', 'pickup truck', 'school bus', 'mountain'];
     const HEAVY = ['speck of dust', 'feather', 'pencil', 'apple', 'book', 'bowling ball', 'toddler', 'grown man', 'piano', 'elephant', 'mountain'];
@@ -150,7 +150,6 @@
       if (NUM[card]) { const [key, table, dir] = NUM[card], r = cmp(t[key], level(fill, table, key), dir); return r == null ? null : r ? 1 : -1; }
       if (card === 11) { const c = colorsOf(fill); return !c || !c.length || !D(t, 'col').length ? null : c.some((x) => D(t, 'col').includes(x)) ? 1 : D(t, 'col').includes('many') ? null : -1; }
       if (card === 12) { const c = shapesOf(fill); return !c ? null : c.some((x) => D(t, 'shape').includes(x)) ? 1 : D(t, 'shape').length ? -1 : -0.5; }
-      if (card === 97 || card === 98) { const l = norm(fill); if (l.length !== 1) return null; const n = norm(t.name); return (card === 97 ? n.includes(l) : n[0] === l) ? 1 : -1; }
       const k = keys(fill); if (!k.p) return null;
       if (V[card]) {
         const h = hit(k, cardSet(t, card)), known = hit(k, KNOWN[card]);
@@ -167,12 +166,6 @@
     // every fill the bot could give on this card that is true of the lost item S and of the wrong item A
     function options(card, S, A, word) {
       const out = [];
-      if (card === 97 || card === 98) {
-        const a = norm(S.name), b = norm(word || (A && A.name) || '');
-        if (card === 98) { if (b && a[0] === b[0]) out.push(a[0].toUpperCase()); }
-        else for (const l of new Set(a)) if (b.includes(l) && /[a-z]/.test(l)) out.push(l.toUpperCase());
-        return out;
-      }
       if (!A) return out;
       if (LAD[card]) { const [key, , dir] = NUM[card]; LAD[card].forEach((w, l) => { if (w && cmp(S[key], l, dir) && cmp(A[key], l, dir)) out.push(w); }); return out; }
       if (card === 19) { for (const l in FIT) if (S.size < +l && A.size < +l) out.push(FIT[l]); return out; }
@@ -207,12 +200,12 @@
       }
       if (cands.length) {
         const min = Math.min(...cands.map((c) => c.count)), n = live.reduce((k, x) => k + (x ? 1 : 0), 0);
-        if (g.redrawsLeft > 0 && n > 6 && min > 0.6 * n) return 'redraw';   // nothing in hand narrows it down much: use the one throw-back
+        if (g.handSize && g.redrawsLeft > 0 && n > 6 && min > 0.6 * n) return 'redraw';   // nothing in hand narrows it down much: use the one throw-back
         return pick(g, cands.filter((c) => c.count <= min));
       }
-      if ((g.botRedraws || 0) < 6) return 'redraw';   // a bot with nothing true to say may throw back its hand up to six times an answer
+      if (g.handSize && (g.botRedraws || 0) < 6) return 'redraw';   // a bot with nothing true to say may throw back its hand up to six times an answer
       if (last.length) return pick(g, last);
-      return { card: g.hand.find((c) => c !== 97 && c !== 98 && !/\b(a|an) ___/.test(CLUES[c])) || g.hand[0], fill: 'something' };
+      return { card: g.hand.find((c) => !/\b(a|an) ___/.test(CLUES[c])) || g.hand[0], fill: 'something' };
     }
     // how well every picture fits the answers so far; what's been held up isn't it
     // which things a bot clerk thinks of: every thing it knows (like a person, it doesn't know the lost item is

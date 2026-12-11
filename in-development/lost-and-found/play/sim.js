@@ -16,8 +16,8 @@ assert(D.namesItem('a wet sponge', 'sponge') && D.namesItem('fryingpan', 'frying
 assert(D.joined('soap and water') && D.joined('wet or dry') && D.joined('not soft') && !D.joined('a wet sponge') && !D.joined('bandana'), 'one-idea check');
 
 // the decks
-assert(D.CLUES.length === 100 && D.CLUES.every((c) => c.split('___').length === 2), 'every detail card has one blank');
-assert(new Set(D.CLUES).size === 100, 'no detail card twice');
+assert(D.CLUES.length === 98 && D.CLUES.every((c) => c.split('___').length === 2), 'every detail card has one blank');
+assert(new Set(D.CLUES).size === 98, 'no detail card twice');
 const all = D.WORD_CARDS.flat();
 assert(D.WORD_CARDS.length === 36 && D.WORD_CARDS.every((c) => c.length === 6), '36 cards of six');
 assert(new Set(all.map(D.norm)).size === 216, 'no picture twice in the deck');
@@ -143,7 +143,7 @@ for (let N = 2; N <= 8; N++) {
 const BOTN = +process.argv[3] || 600, U = new Set(Object.values(D.Bot.U)), botLines = [];
 const playBots = (n, seed, tries, reword) => {
   const g = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'Bot ' + i, bot: true })), { tries }, { seed });
-  if (reword) g.botDetail = (c) => { if (c === 'redraw' || c.card === 97 || c.card === 98) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
+  if (reword) g.botDetail = (c) => { if (c === 'redraw' || false) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
   let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 400, 'a bot game ran too long'); }
   return g;
 };
