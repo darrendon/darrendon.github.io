@@ -492,13 +492,21 @@ many colors: rainbow, multicolored, colorful, every color, all colors
 `;
   const COLORS = { r: 'red', o: 'orange', y: 'yellow', g: 'green', b: 'blue', p: 'purple', n: 'pink', w: 'white', k: 'black', a: 'gray', t: 'brown', m: 'many' };
   const key = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const MARKERS = new Set('camp yard party toy nature sport acc decor building plant vehicle room instrument aircraft costume part play soft fixture head baby device weather tool wall jewel place outer winter art under sleep swim xmas spooky medical office reading money gem rock game music water flower cart shoe'.split(' '));
+  const PURE = new Set('camp yard party toy nature sport acc decor building plant vehicle instrument aircraft costume part play soft fixture head baby device weather tool wall jewel place outer winter art under sleep swim xmas spooky medical office reading money gem'.split(' '));
+  // every plain name in the list (not ending in a marker), so a repeat is caught whatever order the list is in
+  const EVERY = new Set(IT.ITEMS.flatMap((t) => t.names).map(key));
+  for (const line of WORDS.split('\n')) { const c = line.indexOf(' : '); if (c < 0) continue; for (const tok of line.slice(c + 3).split(',')) for (const n of tok.trim().replace(/[#@%].*$/, '').split('=')) { const w = n.trim().split(' '); if (w[0] && !MARKERS.has(w[w.length - 1])) EVERY.add(key(n)); } }
   const taken = new Set(IT.ITEMS.flatMap((t) => t.names).map(key)), THINGS = [];
   for (const line of WORDS.split('\n')) {
     const cut = line.indexOf(' : '); if (cut < 0) continue;
     const head = line.slice(0, cut).trim().split(/\s+/), kinds = head[0], size = head[1] || '';
     for (const tok of line.slice(cut + 3).split(',')) {
       const m = /^([^#@%]+)((?:[#@%][^#@%]+)*)$/.exec(tok.trim()); if (!m) continue;
-      const names = m[1].trim().split('=').map((n) => n.trim()).filter((n) => n && !taken.has(key(n)));
+      // a name like "tent camp" is the list's way of repeating "tent" under another kind: drop it when "tent" is
+      // listed anywhere; a marker-only word ("motorcycle vehicle") just loses the marker
+      const tidy = (n) => { const w = n.split(' '); if (w.length < 2 || !MARKERS.has(w[w.length - 1])) return n; const h = w.slice(0, -1).join(' '); return EVERY.has(key(h)) ? '' : PURE.has(w[w.length - 1]) ? h : n; };
+      const names = m[1].trim().split('=').map((n) => tidy(n.trim())).filter((n) => n && !taken.has(key(n)));
       if (!names.length) continue;
       names.forEach((n) => taken.add(key(n)));
       const code = (c) => { const x = new RegExp('\\' + c + '([^#@%]+)').exec(m[2]); return x ? x[1].trim() : ''; };

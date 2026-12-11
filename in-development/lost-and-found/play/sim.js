@@ -1,7 +1,7 @@
-// Headless check of the rules engine with scripted players: node sim.js [games per player count]
-// There are no bots in Lost & Found (people judge every detail in plain English), so the scripted players
-// write random items, the customer points at a random wrong item, the clerks sort at random, and everyone
-// sometimes tries something illegal. Fails loudly if a rule breaks.
+// Headless check of the rules engine: node sim.js [customers per player count] [bot customers per table size]
+// Scripted players hold up random things, the customer answers with random cards or says "That's mine!", and
+// everyone sometimes tries something illegal. Then all-bot tables report how often the item is found.
+// Fails loudly if a rule breaks.
 const D = require('./engine.js');
 const G = +process.argv[2] || 400;
 const assert = (c, m) => { if (!c) { throw new Error(m); } };
@@ -26,160 +26,74 @@ for (const c of D.WORD_CARDS) for (let i = 0; i < 6; i++) for (let j = i + 1; j 
 
 const POOL = all.concat(['towel', 'loofah', 'bath mat', 'robe', 'dish rag', 'napkin', 'handkerchief', 'bandana', 'scarf', 'mitten', 'sponge', 'washrag', 'face cloth']);
 const FILLS = ['kitchen', 'fabric', 'a wet sponge', 'bathroom', 'chef', 'a drawer'];
-let cases = 0, wins = 0, early = 0, judged = 0, writes = 0, details = 0, stepBacks = 0, secretShelved = 0, lastStand = 0;
 
-for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
-  for (let g = 0; g < G; g++) {
-    const rounds = [4, 5, 6][g % 3];
-    const game = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'P' + i })), { rounds, knower: g % n }, { seed: 1 + g * 31 + n });
-    for (let visit = 0; visit < 2; visit++) {
-      // ---- who's the customer: anyone can step up, and step back before picking
-      assert(game.phase === 'role' && game.knower == null, 'a customer starts with choosing the customer');
-      assert(!game.act(0, { t: 'pick', i: 0 }).ok && !game.act(0, { t: 'write', slot: 0, word: 'x' }).ok, 'played before anyone was the customer');
-      for (let s = 0; s < n; s++) assert(game.view(s).hand === undefined && game.view(s).secret === undefined, 'cards seen before the deal');
-      if (Math.random() < 0.15) {
-        const s0 = Math.floor(Math.random() * n);
-        assert(game.act(s0, { t: 'claim' }).ok && game.knower === s0, 'claim');
-        assert(!game.act((s0 + 1) % n, { t: 'unclaim' }).ok, 'someone else stepped the customer back');
-        assert(game.act(s0, { t: 'unclaim' }).ok && game.phase === 'role' && game.suggested === s0, 'step back');
-        stepBacks++;
-      }
-      const K = Math.random() < 0.5 ? game.suggested : Math.floor(Math.random() * n);
-      assert(game.act(K, { t: 'claim' }).ok && game.knower === K && game.phase === 'pick', 'claim the customer');
+let cases = 0, wins = 0, judged = 0, holds = 0, answers = 0, stepBacks = 0, outs = 0, size = 0;
+for (let N = 2; N <= 8; N++) {
+  for (let r = 0; r < G; r++) {
+    const tries = [8, 10, 12][r % 3];
+    const game = new D.Game(Array.from({ length: N }, (_, i) => ({ name: 'P' + i })), { tries }, { seed: N * 1000 + r + 1 });
+    assert(game.tries === tries, 'tries option');
+    for (let c = 0; c < 2; c++) {   // two customers in a row at each table
+      // ---- someone steps up
+      assert(game.phase === 'role' && game.knower == null, 'a new customer starts with no one in the role');
+      assert(!game.act(0, { t: 'pick', i: 0 }).ok, 'picked before anyone stepped up');
+      const K = Math.random() < 0.6 ? game.suggested : Math.floor(Math.random() * N);
+      assert(game.act(K, { t: 'claim' }).ok && game.knower === K && game.phase === 'pick', 'claim');
+      if (Math.random() < 0.15) { assert(game.act(K, { t: 'unclaim' }).ok && game.phase === 'role', 'step back'); stepBacks++; assert(game.act(K, { t: 'claim' }).ok, 're-claim'); }
       const Gs = game.guessers();
-      assert(Gs.length === n - 1 && !Gs.includes(K), 'the clerks are everyone but the customer');
-      for (const s of Gs) { const v = game.view(s); assert(v.secret === undefined && v.card === undefined && v.hand === undefined, 'a clerk saw the customer’s card'); }
-      assert(game.view(K).card.length === 6 && game.view(K).hand.length === D.RULES.hand, 'the customer sees their card and hand');
-      assert(!game.act(Gs[0], { t: 'pick', i: 0 }).ok, 'a clerk picked the item');
-      assert(!game.act(K, { t: 'pick', i: 7 }).ok, 'bad pick accepted');
-      const pi = Math.floor(Math.random() * 6);
-      assert(game.act(K, { t: 'pick', i: pi }).ok && game.phase === 'counter', 'pick');
+      assert(Gs.length === N - 1 && !Gs.includes(K) && Gs.includes(game.asker), 'clerks and the first asker');
+      assert(!game.act(Gs[0], { t: 'pick', i: 0 }).ok, 'a clerk picked the lost item');
+      assert(!game.act(K, { t: 'pick', i: 9 }).ok, 'picked off the card');
+      assert(game.act(K, { t: 'pick', i: Math.floor(Math.random() * 6) }).ok && game.phase === 'ask', 'pick');
       const secret = game.secret;
-      assert(game.view(K).secretPic && game.view(K).secret === undefined, 'the customer sees the picture, not the word');
-      assert(game.slots.every((s) => s.status === 'ok' && s.dealt), 'the first four items are dealt onto the counter');
-      assert(!game.slots.some((s) => D.norm(s.word) === D.norm(secret)), 'the dealt counter holds the lost item');
-      const played = new Set();
-      let steps = 0, done = false;
-      while (!done && (game.phase === 'counter' || game.phase === 'sort')) {
-        assert(steps++ < 5000, 'stuck on the counter');
-        const held = {}; Gs.forEach((s) => { held[s] = 0; });
-        for (const sl of game.slots) { assert(Gs.includes(sl.owner), 'a tag with no clerk'); held[sl.owner]++; }
-        if (Gs.length <= D.RULES.slots) { const h = Object.values(held); assert(Math.max(...h) - Math.min(...h) <= 1, 'tags shared unevenly: ' + JSON.stringify(held)); }
-        for (const s of Gs) { const v = game.view(s); assert(v.secret === undefined && v.hand === undefined && v.slots.every((x) => x.secret === undefined), 'a clerk saw hidden information'); }
-        if (game.phase === 'counter' && Math.random() < 0.01) {   // handing something over early
-          const w = Math.random() < 0.4 ? secret : pick(POOL);
-          assert(game.act(Gs[0], { t: 'propose', word: w }).ok, 'propose');
-          assert(!game.act(K, { t: 'agree' }).ok, 'the customer agreed');
-          for (const s of Gs.slice(1)) assert(game.act(s, { t: 'agree', word: w }).ok, 'agree');
-          assert(game.phase === 'end' || game.phase === 'judge', 'everyone agreed but nothing was handed over');
-          early++; done = true; break;
-        }
-        // ---- clerks fill their empty tags; items go straight on the counter
-        for (let i = 0; i < game.slots.length; i++) {
-          const sl = game.slots[i];
-          if (sl.status !== 'empty') continue;
-          const other = Gs.find((s) => s !== sl.owner);
-          if (other != null) assert(!game.act(other, { t: 'write', slot: i, word: 'spoon' }).ok, 'wrote on someone else’s tag');
-          assert(!game.act(K, { t: 'write', slot: i, word: 'spoon' }).ok, 'the customer brought something up');
-          const taken = game.slots.find((o) => o.status !== 'empty');
-          if (taken) assert(!game.act(sl.owner, { t: 'write', slot: i, word: 'The ' + taken.word.toUpperCase() }).ok, 'a duplicate item');
-          let tries = 0;
-          while (sl.status === 'empty' && tries++ < 20) {
-            const w = Math.random() < 0.06 ? secret : pick(POOL);
-            if (game.act(sl.owner, { t: 'write', slot: i, word: w }).ok) { writes++; assert(sl.status === 'ok', 'a new item goes straight on the counter'); }
-          }
-          if (Math.random() < 0.1 && !sl.survived) { assert(game.act(sl.owner, { t: 'unwrite', slot: i }).ok, 'take back'); i--; }
-        }
-        assert(game.counterReady(), 'the counter didn’t fill');
-        // ---- the customer marks a true synonym now and then, and may throw back the hand once
-        const typo = game.slots.findIndex((s) => !s.dealt && !s.secret);
-        if (typo >= 0 && Math.random() < 0.05 && !game.slots.some((s) => s.secret)) { assert(game.act(K, { t: 'mine', slot: typo }).ok && game.slots[typo].secret, 'mark a synonym'); }
-        if (Math.random() < 0.05) game.act(K, { t: 'redraw' });
-        assert(game.redrawsLeft >= 0 && game.redrawsLeft <= D.RULES.redraws, 'redraws');
-        assert(game.hand.length === D.RULES.hand && new Set(game.hand).size === D.RULES.hand, 'hand size');
-        // ---- illegal details
-        const c = game.hand[0];
-        const fill = pick(FILLS.filter((f) => !D.namesItem(f, secret)));
-        assert(!game.act(Gs[0], { t: 'clue', card: c, fill }).ok, 'a clerk gave a detail');
-        assert(!game.act(K, { t: 'clue', card: c, fill: '' }).ok, 'empty blank');
-        assert(!game.act(K, { t: 'clue', card: c, fill: 'soap and water' }).ok, 'two ideas in one blank');
-        assert(!game.act(K, { t: 'clue', card: c, fill: secret }).ok, 'named the lost item');
+      for (const s of Gs) { const v = game.view(s); assert(v.secret === undefined && v.secretPic === undefined && v.hand === undefined, 'a clerk saw hidden information'); }
+      assert(game.view(K).secretPic && game.view(K).secret === undefined && game.view(K).hand.length === D.RULES.hand, 'the customer sees the picture and their hand');
+      const askers = [];
+      while (game.phase === 'ask') {
+        const a = game.asker; askers.push(a);
+        // ---- illegal holds
+        assert(!game.act(K, { t: 'hold', word: 'sock' }).ok, 'the customer held something up');
+        const other = Gs.find((s) => s !== a); if (other != null) assert(!game.act(other, { t: 'hold', word: 'sock' }).ok, 'held up out of turn');
+        assert(!game.act(a, { t: 'hold', word: '  ' }).ok, 'an empty tag');
+        if (game.history.length) assert(!game.act(a, { t: 'hold', word: game.history[0].word.toUpperCase() }).ok, 'held up the same thing twice');
+        assert(!game.act(K, { t: 'clue', card: game.hand[0], fill: 'x' }).ok, 'answered before anything was held up');
+        // ---- hold something up
+        let w; do { w = Math.random() < 0.05 ? secret : pick(POOL); } while (game.history.some((h) => D.sameWord(h.word, w)));
+        assert(game.act(a, { t: 'hold', word: w }).ok, 'hold');
+        holds++;
+        if (game.phase === 'end') { assert(D.isItem(w, game.secretItem) && game.result.win && game.result.how === 'exact', 'found it word for word'); break; }
+        assert(game.phase === 'answer' && game.current.word === w, 'the customer takes a look');
+        assert(!game.act(a, { t: 'clue', card: game.hand[0], fill: 'fabric' }).ok && !game.act(a, { t: 'mine' }).ok, 'a clerk answered');
+        // ---- illegal answers
+        const card = pick(game.hand), fill = pick(FILLS.filter((f) => !D.namesItem(f, secret)));
         assert(!game.act(K, { t: 'clue', card: 999, fill }).ok, 'a card not in hand');
-        // ---- a legal detail: nothing to point at, and the game doesn't check what it's true of
-        const card2 = pick(game.hand);
-        assert(!played.has(card2), 'a detail card came back for the same customer');
-        const r = game.act(K, { t: 'clue', card: card2, fill });
-        assert(r.ok, 'legal detail refused: ' + r.error);
-        played.add(card2); details++;
-        assert(game.phase === 'sort' && game.slots.every((s) => s.status === 'judge'), 'the clerks sort the whole counter');
-        assert(!game.act(Gs[0], { t: 'write', slot: 0, word: 'kazoo' }).ok, 'wrote while sorting');
-        assert(!game.act(Gs[0], { t: 'propose', word: 'kazoo' }).ok, 'handed over while sorting');
-        // ---- each clerk decides about their own tags
-        const want = {};
-        for (let i = 0; i < game.slots.length; i++) {
-          const sl = game.slots[i], o = sl.owner;
-          assert(sl.status === 'judge', 'a tag waiting to be sorted');
-          assert(!game.act(K, { t: 'keep', slot: i, ok: true }).ok, 'the customer sorted the counter');
-          const other = Gs.find((s) => s !== o); if (other != null) assert(!game.act(other, { t: 'keep', slot: i, ok: true }).ok, 'sorted someone else’s tag');
-          want[i] = sl.secret ? Math.random() < 0.9 : Math.random() < 0.5;
-        }
-        const words = game.slots.map((s) => game.label(s));
-        const order = Object.keys(want).map(Number);
-        // one item always stays: shelving all four is refused at the last tag
-        if (Math.random() < 0.25 && !order.slice(0, -1).some((i) => game.slots[i].secret)) {
-          for (const i of order.slice(0, -1)) assert(game.act(game.slots[i].owner, { t: 'keep', slot: i, ok: false }).ok, 'shelve');
-          const z = order[order.length - 1];
-          assert(!game.act(game.slots[z].owner, { t: 'keep', slot: z, ok: false }).ok && game.phase === 'sort', 'the whole counter went back to the shelf');
-          lastStand++;
-        }
-        if (order.every((i) => !want[i])) want[pick(order)] = true;
-        // change your mind once before the last tag is decided
-        if (order.length > 1) { game.act(game.slots[order[0]].owner, { t: 'keep', slot: order[0], ok: !want[order[0]] }); }
-        for (const i of order) assert(game.act(game.slots[i].owner, { t: 'keep', slot: i, ok: want[i] }).ok, 'keep');
-        const last = game.clues[game.clues.length - 1];
-        const lostIt = order.some((i) => !want[i] && words[i] && D.isItem(words[i], game.secretItem) || (!want[i] && game.result && game.result.how === 'shelved'));
-        if (game.phase === 'end') {   // the lost item went back on the shelf
-          assert(game.result.how === 'shelved' && !game.result.win && game.shelvedWord && lostIt, 'shelving the lost item ends the visit');
-          assert(game.view(Gs[0]).secret === secret && game.view(Gs[0]).shelvedWord === game.shelvedWord && !game.view(K).canUndo, 'the end shows what was shelved');
-          secretShelved++; done = true; break;
-        }
-        assert(!lostIt, 'the lost item was shelved and the visit went on');
-        assert(last && last.kept.length >= 1, 'one item always stays');
-        assert(last.kept.length === order.filter((i) => want[i]).length && last.shelved.length === order.filter((i) => !want[i]).length, 'the clerks’ choices stand');
-        for (const i of order) if (!want[i]) assert(last.shelved.includes(words[i]), 'shelved what they shelved');
-        if (game.phase === 'counter') for (const sl of game.slots) if (sl.status === 'empty') assert(Gs.includes(sl.owner), 'an empty tag with no clerk');
+        assert(!game.act(K, { t: 'clue', card, fill: '' }).ok, 'empty blank');
+        assert(!game.act(K, { t: 'clue', card, fill: 'soap and water' }).ok, 'two ideas in one blank');
+        assert(!game.act(K, { t: 'clue', card, fill: secret }).ok, 'named the lost item');
+        if (Math.random() < 0.05 && game.redrawsLeft) { const before = game.hand.join(); assert(game.act(K, { t: 'redraw' }).ok && game.hand.join() !== before && game.redrawsLeft === 0, 'throw back the hand'); assert(!game.act(K, { t: 'redraw' }).ok, 'threw back twice'); }
+        // ---- answer
+        if (Math.random() < 0.03) { assert(game.act(K, { t: 'mine' }).ok && game.result.win && game.result.how === 'judged', 'that’s mine'); judged++; break; }
+        const used = game.triesUsed(), c2 = pick(game.hand);
+        assert(game.act(K, { t: 'clue', card: c2, fill }).ok, 'answer');
+        answers++;
+        assert(!game.hand.includes(c2) && game.hand.length === D.RULES.hand, 'play one, draw one');
+        const last = game.history[game.history.length - 1];
+        assert(last.word === w && last.fill === fill && last.text === D.fillClue(D.CLUES[c2], fill) && game.triesUsed() === used + 1, 'the answer is on record');
+        if (game.phase === 'end') { assert(game.triesUsed() === tries && !game.result.win && game.result.how === 'out', 'out of tries'); outs++; break; }
+        assert(game.phase === 'ask' && game.asker !== a || Gs.length === 1, 'the turn passes to the next clerk');
       }
-      // ---- handing it over
-      if (game.phase === 'accuse') {
-        assert(game.clues.length === rounds, 'details given: ' + game.clues.length + ' of ' + rounds);
-        assert(!game.act(K, { t: 'clue', card: game.hand[0], fill: 'x' }).ok, 'a detail after the last one');
-        assert(!game.act(K, { t: 'propose', word: 'mug' }).ok, 'the customer handed something over');
-        const survivors = game.slots.filter((s) => s.status === 'ok').map((s) => s.word);
-        const w = Math.random() < 0.5 ? secret : pick(survivors.length ? survivors : POOL);
-        if (Gs.length > 1) {
-          assert(game.act(Gs[1], { t: 'propose', word: 'decoy' }).ok, 'propose');
-          assert(!game.act(Gs[0], { t: 'agree', word: 'something else' }).ok, 'agreed to a changed suggestion');
-        }
-        assert(game.act(Gs[0], { t: 'propose', word: w }).ok, 'propose');
-        for (const s of Gs.slice(1)) assert(game.act(s, { t: 'agree', word: w }).ok, 'agree');
-      }
-      if (game.phase === 'judge') {
-        judged++;
-        assert(D.norm(game.accused.word) !== D.norm(secret), 'an exact answer went to the customer');
-        assert(!game.act(Gs[0], { t: 'judge', ok: true }).ok, 'a clerk judged');
-        assert(game.act(game.knower, { t: 'judge', ok: Math.random() < 0.1 }).ok, 'judge');
-      }
+      // turns go round the clerks in order
+      for (let k = 1; k < askers.length; k++) assert(askers[k] === Gs[(Gs.indexOf(askers[k - 1]) + 1) % Gs.length], 'turn order');
       assert(game.phase === 'end' && game.result, 'the customer goes home');
-      if (game.accused && D.norm(game.accused.word) === D.norm(secret)) assert(game.result.win && game.result.how === 'exact', 'the right item lost');
-      const ve = game.view(Gs[0]); assert(ve.secret === secret && ve.card.length === 6, 'the end shows the lost item');
+      assert(game.triesUsed() <= tries, 'more tries than allowed');
+      const ve = game.view(Gs[0]); assert(ve.secret === secret && ve.card.length === 6 && ve.cardHit >= 0, 'the end shows the lost item');
       cases++; if (game.result.win) wins++;
+      size = Math.max(size, JSON.stringify(game.view(K)).length);
       const k0 = game.knower;
-      assert(game.act(Gs[0], { t: 'again' }).ok && game.phase === 'role' && game.suggested === (k0 + 1) % n && game.knower == null, 'the next customer is offered round the table');
+      assert(game.act(Gs[0], { t: 'again' }).ok && game.phase === 'role' && game.suggested === (k0 + 1) % N, 'next customer');
     }
   }
 }
-const g8 = new D.Game(Array.from({ length: 8 }, (_, i) => ({ name: 'Player ' + i }))); g8.act(0, { t: 'claim' });
-const size = JSON.stringify(g8.view(0)).length;
 
 // undo: your own last move comes back, bots' moves in between go with it, and nobody else's move can be undone
 {
@@ -187,74 +101,68 @@ const size = JSON.stringify(g8.view(0)).length;
   assert(!g.act(0, { t: 'undo' }).ok, 'undo with nothing to undo');
   g.act(0, { t: 'claim' }); assert(g.view(0).canUndo && !g.view(1).canUndo, 'only the mover can undo');
   assert(g.act(0, { t: 'undo' }).ok && g.phase === 'role', 'undo stepping up');
-  g.act(0, { t: 'claim' }); const card = g.secretCard; g.act(0, { t: 'pick', i: 2 }); const sec = g.secret;
-  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'pick' && g.secretCard === card && g.secret == null, 'undo the pick');
+  g.act(0, { t: 'claim' }); g.act(0, { t: 'pick', i: 2 }); const sec = g.secret;
+  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'pick' && g.secret == null, 'undo the pick');
   g.act(0, { t: 'pick', i: 2 }); assert(g.secret === sec, 'same card after undo');
-  const hand = g.hand.slice();
-  assert(g.act(0, { t: 'clue', card: g.hand[0], fill: 'fabric' }).ok && g.phase === 'sort', 'detail');
-  const o = g.slots.findIndex((s) => s.status === 'judge'), own = g.slots[o].owner;
-  g.act(own, { t: 'keep', slot: o, ok: false });
-  assert(!g.act(0, { t: 'undo' }).ok, 'someone else has moved since');
-  assert(g.act(own, { t: 'undo' }).ok && g.slots[o].status === 'judge', 'undo a ruling');
-  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'counter' && g.hand.join() === hand.join() && !g.pending, 'undo the detail');
+  const a = g.asker; g.act(a, { t: 'hold', word: 'sock' });
+  assert(g.act(a, { t: 'undo' }).ok && g.phase === 'ask' && !g.current, 'undo holding something up');
+  g.act(a, { t: 'hold', word: 'sock' }); const hand = g.hand.slice();
+  g.act(0, { t: 'clue', card: g.hand[0], fill: 'fabric' });
+  assert(!g.act(a, { t: 'undo' }).ok, 'someone else has moved since');
+  assert(g.act(0, { t: 'undo' }).ok && g.phase === 'answer' && g.hand.join() === hand.join() && g.history.length === 0, 'undo an answer');
   g.act(0, { t: 'redraw' }); assert(!g.view(0).canUndo, 'throwing back the hand can’t be undone');
-  // the customer's yes or no
-  const h = new D.Game([{ name: 'A' }, { name: 'B' }], { rounds: 4 }, { seed: 9 });
-  h.act(0, { t: 'claim' }); h.act(0, { t: 'pick', i: 0 }); h.act(1, { t: 'propose', word: 'zzz thing' });
-  assert(h.phase === 'judge', 'judge'); h.act(0, { t: 'judge', ok: false });
-  assert(h.phase === 'end' && h.lost === 1 && h.view(0).canUndo && !h.view(1).canUndo, 'the customer can undo their answer');
-  h.act(0, { t: 'undo' }); assert(h.phase === 'judge' && h.lost === 0, 'answer undone'); h.act(0, { t: 'judge', ok: true });
-  assert(h.won === 1, 'second answer');
+  g.act(0, { t: 'mine' }); assert(g.phase === 'end' && g.view(0).canUndo && !g.view(1).canUndo, 'the customer can undo “That’s mine!”');
+  g.act(0, { t: 'undo' }); assert(g.phase === 'answer' && g.won === 0, '“That’s mine!” undone');
   const e = new D.Game([{ name: 'A' }, { name: 'B' }], {}, { seed: 9 });
-  e.act(0, { t: 'claim' }); e.act(0, { t: 'pick', i: 0 }); e.act(1, { t: 'propose', word: e.secret });
+  e.act(0, { t: 'claim' }); e.act(0, { t: 'pick', i: 0 }); e.act(1, { t: 'hold', word: e.secret });
   assert(e.phase === 'end' && !e.view(0).canUndo && !e.view(1).canUndo, 'a revealed item can’t be undone');
   // a person seats a bot as the customer; a bot's moves are undone along with the person's
   const b = new D.Game([{ name: 'A' }, { name: 'Bot', bot: true }], {}, { seed: 3 });
-  assert(!b.act(0, { t: 'claim', seat: 0 }).ok || b.knower === 0, 'claim for yourself'); b.act(0, { t: 'undo' });
   assert(b.act(0, { t: 'claim', seat: 1 }).ok && b.knower === 1, 'a bot is made the customer');
   let n = 0; while (b.botStep() && n++ < 20);
-  assert(b.phase === 'sort' && b.view(0).secretPic === undefined, 'the bot gave a detail and kept its secret');
-  const mine = b.slots.findIndex((s) => s.status === 'judge'); b.act(0, { t: 'keep', slot: mine, ok: true });
-  while (b.botStep() && n++ < 40);
-  assert(b.act(0, { t: 'undo' }).ok && b.slots[mine].status === 'judge', 'undo past the bot’s moves');
+  assert(b.phase === 'ask' && b.asker === 0 && b.view(0).secretPic === undefined, 'the bot picked and kept its secret');
+  b.act(0, { t: 'hold', word: 'zzz thing' }); while (b.botStep() && n++ < 40);
+  assert(b.phase === 'ask' && b.history.length === 1 && b.history[0].text, 'the bot answered');
+  assert(b.act(0, { t: 'undo' }).ok && b.phase === 'ask' && b.history.length === 0, 'undo past the bot’s answer');
   const c = new D.Game([{ name: 'A' }, { name: 'B' }, { name: 'Bot', bot: true }], {}, { seed: 3 });
   assert(!c.act(2, { t: 'claim', seat: 0 }).ok && !c.act(0, { t: 'claim', seat: 1 }).ok, 'only bots can be volunteered, and only by people');
 }
-// everything the bots know: every card's fill is one idea and the bots never name the lost item
-// then all-bot tables: how often the item gets returned, and how often the customer runs out of true things to say
+
 // the bots' reading: words people write, and details the way people phrase them
 {
   const B = D.Bot, is = (w, name) => assert((B.findThing(w) || {}).name === name, w + ' should be read as ' + name + ', got ' + (B.findThing(w) || {}).name);
   assert(B.known > 4000, 'the bots know a few thousand things');
-  is('wash rag', 'washcloth'); is('coffee mug', 'coffee mug'); is('an old boot', 'boot'); is('hampster', 'hamster'); is('sneakers', 'sneaker'); is('kitchen sink', 'sink'); is('Teddy', 'teddy bear');
+  is('wash rag', 'washcloth'); is('coffee mug', 'coffee mug'); is('an old boot', 'boot'); is('hampster', 'hamster'); is('sneakers', 'sneaker'); is('kitchen sink', 'sink'); is('Teddy', 'teddy bear'); is('can', 'can');
   assert(B.findThing('zzzq') === null, 'nonsense is nobody');
   const r = require('./read-test.js')();
   assert(r.ok >= r.total - 6, 'the bots misread too many details:\n' + r.miss.join('\n'));
   var READ = r.ok + ' of ' + r.total + ' test details read right';
 }
-const BOTN = +process.argv[3] || 3000, U = new Set(Object.values(D.Bot.U));
-const botLines = [];
-for (const n of [2, 3, 4, 6, 8]) {
-  let won = 0, det = 0, last = 0, none = 0;
-  for (let k = 0; k < BOTN; k++) {
-    const g = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'Bot ' + i, bot: true })), {}, { seed: k * 13 + n });
-    let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 500, 'a bot game ran too long'); }
-    for (const s of g.guessers()) assert(g.players[s].bot, 'bot seat');
-    if (g.result.win) won++;
-    for (const c of g.clues) { det++; if (!U.has(c.fill) && c.fill !== 'something') assert(c.counter.some((w) => !D.isItem(w, g.secretItem) && D.Bot.findThing(w) && D.Bot.truth(c.card, c.fill, D.Bot.findThing(w)) >= 0.7), 'a bot detail fit no wrong item on the counter: ' + c.text); assert(c.fill === 'something' || U.has(c.fill) || D.Bot.truth(c.card, c.fill, D.ITEMS[g.secretItem]) > 0, 'a bot said something untrue of its own item: ' + c.text); assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
-  }
-  botLines.push(n + ' bots: ' + Math.round(100 * won / BOTN) + '% returned, ' + (100 * last / det).toFixed(1) + '% last-resort details, ' + (100 * none / det).toFixed(2) + '% blanks');
-}
-console.log('ok · ' + cases + ' customers at 2–8 players · ' + details + ' details · ' + writes + ' items brought up · ' + stepBacks + ' customers who stepped back · ' + early + ' early hand-overs · ' + judged + ' answers judged by the customer · ' + secretShelved + ' times the clerks shelved the lost item · ' + lastStand + ' tries to clear the whole counter refused · largest view ' + size + ' bytes');
 
-// the same tables with every bot detail reworded the way a person might put it (a thesaurus neighbor or a plural)
-let rewon = 0, reshelved = 0;
-for (let k = 0; k < BOTN; k++) {
-  const g = new D.Game(Array.from({ length: 4 }, (_, i) => ({ name: 'Bot ' + i, bot: true })), {}, { seed: k * 17 + 3 });
-  g.botDetail = (c) => { if (c === 'redraw' || c.card === 97 || c.card === 98) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
-  let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck on a reworded detail in ' + g.phase); assert(steps++ < 500, 'a reworded game ran too long'); }
-  if (g.result.win) rewon++; if (g.result.how === 'shelved') reshelved++;
+// all-bot tables: how often the clerks find it, and whether the customer ever says anything untrue of its own item
+const BOTN = +process.argv[3] || 600, U = new Set(Object.values(D.Bot.U)), botLines = [];
+const playBots = (n, seed, tries, reword) => {
+  const g = new D.Game(Array.from({ length: n }, (_, i) => ({ name: 'Bot ' + i, bot: true })), { tries }, { seed });
+  if (reword) g.botDetail = (c) => { if (c === 'redraw' || c.card === 97 || c.card === 98) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
+  let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 400, 'a bot game ran too long'); }
+  return g;
+};
+for (const n of [2, 4, 8]) {
+  let won = 0, det = 0, last = 0, used = 0;
+  for (let k = 0; k < BOTN; k++) {
+    const g = playBots(n, k * 13 + n, D.RULES.tries, false);
+    if (g.result.win) { won++; used += g.triesUsed(); }
+    for (const h of g.history) if (h.text) {
+      det++;
+      assert(!D.joined(h.fill) && !D.namesAny(h.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + h.text);
+      if (U.has(h.fill) || h.fill === 'something') last++;
+      else assert(D.Bot.truth(h.card, h.fill, D.ITEMS[g.secretItem]) > 0, 'a bot said something untrue of its own item: ' + h.text);
+    }
+  }
+  botLines.push(n + ' bots: ' + Math.round(100 * won / BOTN) + '% found (in ' + (used / Math.max(1, won)).toFixed(1) + ' tries on average), ' + (100 * last / det).toFixed(1) + '% last-resort answers');
 }
-botLines.push('4 bots with every detail reworded: ' + Math.round(100 * rewon / BOTN) + '% returned, ' + (100 * reshelved / BOTN).toFixed(1) + '% lost by shelving the lost item');
+{ let won = 0; for (let k = 0; k < BOTN; k++) if (playBots(4, k * 17 + 3, D.RULES.tries, true).result.win) won++; botLines.push('4 bots with every answer reworded: ' + Math.round(100 * won / BOTN) + '% found'); }
 botLines.push(READ + ' · ' + D.Bot.known + ' things known');
-console.log('bots · ' + BOTN + ' customers per table · ' + botLines.join(' · '));
+
+console.log('ok · ' + cases + ' customers at 2–8 players · ' + holds + ' things held up · ' + answers + ' answers · ' + judged + ' “That’s mine!” · ' + outs + ' run out of tries · ' + stepBacks + ' customers who stepped back · largest view ' + size + ' bytes');
+console.log('bots · ' + BOTN + ' customers per table · ' + D.RULES.tries + ' tries · ' + botLines.join(' · '));
