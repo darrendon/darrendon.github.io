@@ -44,7 +44,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
       for (let s = 0; s < n; s++) {               // nobody sees what they shouldn't
         const v = game.view(s);
         if (s === gs && ['pick', 'write', 'story'].includes(game.phase)) assert(v.secret === undefined && v.card === undefined, 'guesser saw the word');
-        v.slots.forEach((sl, k) => { if (!sl.up) { assert(sl.text === undefined, 'a face-down sentence leaked'); if (sl.writer !== s) assert(sl.word === undefined, 'someone saw another writer’s word'); } });
+        v.slots.forEach((sl, k) => { if (!sl.up) { assert(sl.text === undefined || sl.writer === s, 'someone saw a line that isn’t theirs'); if (sl.writer !== s) assert(sl.word === undefined, 'someone saw another writer’s word'); } });
       }
       if (game.phase === 'pick') {
         assert(!game.act(W[0], { t: 'pick', i: 0 }).ok, 'a writer picked the number');
@@ -57,7 +57,9 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         assert(game.slots.some((s) => D.STORIES[game.story].lines[s.line].pos === 'noun'), 'a round without a noun');
         assert(JSON.stringify(lines) === JSON.stringify({ 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] }[K]), 'lines ' + lines + ' for ' + K + ' clues');
         assert(game.slots.every((s, k) => s.writer === W[k % W.length] && s.writer !== gs), 'dealt clockwise from the guesser');
-        assert(game.view(gs).title === undefined && game.view(W[0]).title === undefined, 'the title stays hidden while the writers write');
+        assert(game.view(gs).title === undefined && game.view(W[0]).title, 'the guesser can’t see the title while the writers write; the writers can');
+        for (const w of W) game.view(w).slots.forEach((sl, k) => assert(!!sl.text === (game.slots[k].writer === w), 'a writer sees exactly their own lines'));
+        assert(game.view(gs).slots.every((sl) => !sl.text), 'the guesser sees no line before the story');
         if (seen.has(game.story)) repeats++; seen.add(game.story);   // only when every story left in the deck names the secret word
         assert(!D.namesSecret(D.STORIES[game.story], game.secret), 'the story names the secret word: ' + game.secret);
       } else if (game.phase === 'write') {

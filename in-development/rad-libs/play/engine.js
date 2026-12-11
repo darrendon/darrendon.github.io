@@ -7,11 +7,12 @@
    Each round:
      1. The guesser picks a number from 1 to 4 on a word card they can't see; each number is a category
         (CATEGORIES), so they know what kind of thing it is. Everyone else sees the word.
-     2. A story card comes up face down: a title and five lines, each line with one blank. Its back lists
-        only the blanks ("1 Adjective · 2 Noun · …"). Lines 2 and 4 can be skipped and the story still makes
-        sense, so a round uses 5, 4 or 3 lines, one for every clue: with 5 clues all of them, with 4 all but
-        line 4, with 3 only lines 1, 3 and 5. The lines are dealt clockwise from the guesser; each writer
-        writes one word about the secret word for each of theirs. With 3 players each writer takes two.
+     2. A story card comes up: a title and five lines, each line with one blank. Lines 2 and 4 can be
+        skipped and the story still makes sense, so a round uses 5, 4 or 3 lines, one for every clue: with 5
+        clues all of them, with 4 all but line 4, with 3 only lines 1, 3 and 5. The lines are dealt clockwise
+        from the guesser. Each writer sees the title and their own line, never anyone else's, and fills its
+        blank with one word that fits the line and points at the secret word. With 3 players each writer
+        takes two.
      3. The guesser reads the title, then the story one line at a time, and only then guesses, once: right
         is a star.
    Seven rounds; the table compares its stars with the scale in RANKS. A guess that isn't spelled like the
@@ -43,7 +44,9 @@
   /* The 35 story cards: enough for five games with no story twice. Each is a title and five lines; ★ is the
      secret word (read as BLANK), ___ the writer's blank. Lines 2 and 4 can be skipped. Kept in step with
      the Story Cards tab of Darren's Rad Libs card sheet. n/a/v/d = noun, adjective, verb, adverb. Lines 1, 3
-     and 5 always hold at least one noun, the strongest kind of clue, so every round has one. */
+     and 5 always hold at least one noun, the strongest kind of clue, so every round has one. Every blank is
+     about the ★ itself (what it's like, what it does, how, or a thing that goes with it), never about
+     someone else in the story, so a writer can always aim it at the secret word. */
   const POS_OF = { n: 'noun', a: 'adjective', v: 'verb', d: 'adverb' };
   const STORIES = [];
   for (const l of `
@@ -51,7 +54,7 @@
 a|The ★ hadn’t been to the dentist in years, and its smile was looking pretty ___.
 n|In the waiting room, it nervously flipped through a magazine about the ___.
 v|The moment the dentist said “open wide,” the ★ began to ___.
-d|The hygienist dropped her tools and backed away ___.
+d|The ★ leaned back in the chair and smiled ___.
 n|Now the ★ only brushes its teeth with the ___.
 # The ★’s First Day at Summer Camp
 v|The ★ got dropped off at summer camp and immediately tried to ___.
@@ -64,12 +67,12 @@ n|Tired of potholes, the ★ announced it was running for mayor and promised to 
 n|Its campaign posters showed the ★ shaking hands with the ___.
 d|At the big debate, the ★ answered every question ___.
 a|Its opponent called the ★ “dangerously ___.”
-v|The ★ won in a landslide, and its first new law lets everyone ___ on Fridays.
+v|The ★ won in a landslide and celebrated by stepping up to the podium to ___.
 # The ★ Goes on a First Date
 a|The ★ spent two hours getting ready for its first date and looked very ___.
 v|At the restaurant, it tried very hard not to ___ in front of the waiter.
 n|Halfway through dinner, the ★ ordered the ___ for dessert.
-d|Its date laughed ___ at every single one of its jokes.
+d|The ★ told jokes ___ all night long.
 n|They’re getting married next spring, right in the middle of the ___.
 # The ★ Takes a Road Trip
 n|The ★ packed the car with snacks, a map, and the ___.
@@ -81,7 +84,7 @@ d|The ★ finally made it to the beach and waded into the ocean ___.
 a|After the holidays, the ★ looked in the mirror and decided it was a little too ___.
 n|The trainer handed the ★ a towel, a water bottle, and the ___.
 v|For its first workout, the ★ had to ___ for ten minutes straight.
-d|The other gym members watched ___ from the treadmills.
+d|The ★ lifted weights ___ until the trainer begged it to stop.
 n|Six months later, the ★ is the gym’s most famous member, and there’s a statue of it lifting the ___.
 # The ★’s Job Interview
 d|The ★ showed up to its job interview ___ and five minutes late.
@@ -110,21 +113,21 @@ n|Now the puppy follows the ★ everywhere and sleeps every night curled up on t
 # The ★ Goes Camping
 n|The ★ pitched its tent deep in the woods, right next to the ___.
 d|It tried to start a fire by rubbing two sticks together ___.
-a|Around midnight, the ★ heard a noise outside that sounded very ___.
+a|Around midnight, the ★ heard a noise outside and suddenly felt very ___.
 v|Terrified, the ★ grabbed a flashlight and began to ___.
 n|It was just a raccoon, who stole the ★’s ___ and ran off into the night.
 # The ★ Goes to Prom
 a|The ★ rented a tuxedo for prom and looked absolutely ___.
 n|Its date pinned a corsage made of the ___ to its chest.
 v|When the DJ played its favorite song, the ★ rushed to the dance floor to ___.
-d|The whole school cheered ___.
+d|The ★ danced ___ until the lights came on.
 n|At the end of the night, the ★ was crowned prom king and handed the ___.
 # The ★ Starts a Band
 n|The ★ started a band in its garage, and its first song was called “Ode to the ___.”
 v|Every night they practiced until the ★ could ___ in perfect rhythm.
-a|Their first concert was so ___ that the windows rattled.
+a|At its first concert, the ★ was so ___ that the windows rattled.
 n|A record label offered them a contract and a lifetime supply of the ___.
-d|Today the ★ plays sold-out stadiums, and the crowd sings along ___.
+d|Today the ★ plays sold-out stadiums, and it still sings every song ___.
 # The ★ Goes to the Beach
 d|The ★ ran across the hot sand ___ and dove into the waves.
 a|The lifeguard blew the whistle because the ★ looked suspiciously ___.
@@ -134,20 +137,20 @@ a|By sunset, the ★ was sunburned and extremely ___.
 # The ★ Bakes a Cake
 n|The ★ wanted to win the county fair, so it baked a cake stuffed with the ___.
 d|It stirred the batter ___ for three hours.
-v|When the cake came out of the oven, it started to ___ all by itself.
-a|The judges took one bite and called it “shockingly ___.”
+v|When the cake came out of the oven, the ★ was so proud that it started to ___.
+a|The judges took one bite and called the ★ “shockingly ___.”
 n|The ★ took home first prize: a blue ribbon and the ___.
 # The ★ Moves to the City
 a|Life on the farm was too quiet, so the ★ moved to the big city to be more ___.
 n|Its tiny apartment had no closet, just the ___.
 v|On the subway, the ★ tried to ___ and got a lot of strange looks.
-d|Its new neighbors waved ___ from their windows.
+d|The ★ waved ___ at all of its new neighbors.
 n|Now the ★ is famous downtown, and the deli even named a sandwich after it, served with the ___.
 # The ★ Goes to Court
 v|The ★ got a ticket for trying to ___ in the public library.
 n|Its lawyer said the whole thing was the fault of the ___.
 a|When the ★ took the stand, it swore it was completely ___.
-d|The jury listened ___.
+d|The ★ pleaded its case to the jury ___.
 n|The judge let the ★ off with a warning and a lifetime ban from the ___.
 # The ★ Visits Grandma
 d|Every Sunday, the ★ drives over to Grandma’s house ___.
@@ -182,20 +185,20 @@ n|The instructor passed it anyway, and the ★ celebrated by driving straight to
 # The ★ Goes to a Haunted House
 v|On Halloween, the ★ dared its friends to ___ inside the haunted house.
 n|The front door creaked open, and there stood the ___.
-a|Every room was darker and more ___ than the last.
-d|Something up in the attic moaned ___.
+a|With every room it explored, the ★ got more and more ___.
+d|The ★ tiptoed up the stairs to the attic ___.
 n|The ★ ran outside screaming and didn’t stop until it reached the ___.
 # The ★ Opens a Restaurant
 n|The ★ opened a fancy restaurant downtown, and its specialty was the ___.
-a|The food critic called the decor “bold, daring, and ___.”
+a|The food critic called the ★ “bold, daring, and ___.”
 v|Every night, the ★ came out of the kitchen to ___ for the guests.
 n|The most popular dish came with a side of the ___.
 d|The restaurant got five stars, and the ★ now cooks ___ on TV.
 # The ★ Goes Viral
 v|One morning, the ★ posted a video of itself trying to ___.
-a|The comments called it “weird, but honestly ___.”
+a|The comments called the ★ “weird, but honestly ___.”
 n|By lunch, the video had a million views and a remix starring the ___.
-d|Reporters showed up at its door ___.
+d|The ★ answered every reporter’s questions ___.
 a|The ★ is now the most ___ celebrity on the internet.
 # The ★ at the Olympics
 d|The ★ trained ___ for four years to make the Olympic team.
@@ -207,7 +210,7 @@ n|The ★ won the gold medal and celebrated by eating the ___.
 a|On the first day of school, the teacher told the class the ★ was “unusually ___.”
 n|For show-and-tell, the ★ brought in the ___.
 v|In the middle of math class, the ★ raised its hand and began to ___.
-d|The principal sighed ___.
+d|The ★ got sent to the principal’s office and went ___.
 n|At graduation, the ★ gave a long speech about the ___.
 # The ★ Goes on a Cruise
 n|The ★ won a free cruise and packed its suitcase full of the ___.
@@ -216,21 +219,21 @@ a|Halfway across the ocean, the sea got rough and the ★ felt very ___.
 n|The captain had to rescue the ★ from the ___.
 d|When the ship docked, the ★ waved goodbye ___ and swore it would never sail again.
 # The ★’s Family Reunion
-a|Every summer, the ★ goes to its family reunion, where everyone is a little ___.
+a|Every summer, the ★ goes to its family reunion, where it’s always the most ___ one there.
 n|Uncle Rick always brings his famous dip made from the ___.
 v|This year, in the middle of the three-legged race, the ★ decided to ___.
-d|Aunt Linda cried ___.
+d|The ★ hugged Aunt Linda ___.
 n|The family photo now hangs over the fireplace, right next to the ___.
 # The ★ Goes to the Movies
 n|The ★ bought a ticket to a movie about the ___.
-a|The popcorn was stale and strangely ___.
+a|Halfway through the popcorn, the ★ started feeling strangely ___.
 v|During the scariest part of the movie, the ★ stood up and began to ___.
-d|Everyone in the theater shushed it ___.
-a|The ★ left the movie a review: “Two thumbs up, very ___.”
+d|When everyone shushed it, the ★ sat back down ___.
+a|The ★ left the movie a review: “It reminded me of myself. Very ___.”
 # The ★ Plants a Garden
 d|In the spring, the ★ dug up the whole backyard ___.
 n|It planted tomatoes, carrots, and the ___.
-a|By summer, the garden was enormous and incredibly ___.
+a|By summer, the ★ was spending all day in the garden and looking incredibly ___.
 v|Every morning, the ★ went outside to ___ with its plants.
 n|At the county fair, the ★ won first prize for growing the world’s biggest ___.
 # The ★ Becomes a Superhero
@@ -247,15 +250,15 @@ v|On the way down, it tried to ___.
 n|The ★ landed safely, right in the middle of the ___.
 # The ★ Has a Sleepover
 n|The ★ invited its friends for a sleepover and stocked up on popcorn and the ___.
-v|They stayed up until three in the morning trying to ___.
-a|At midnight, the ghost stories got more and more ___.
+v|The ★ kept everyone up until three in the morning trying to ___.
+a|When the lights went out, the ★ suddenly got very ___.
 d|Then the ★ snored ___ all night long.
 n|In the morning, the ★ made everyone pancakes shaped like the ___.
 # The ★ Writes a Book
 n|The ★ decided to write a book about its life, starting with the day it met the ___.
 n|The first chapter was all about its childhood with the ___.
 v|In the most dramatic chapter, the ★ finally learns to ___.
-a|One critic called the book “long, confusing, and ___.”
+a|One critic called the ★ “long-winded, confusing, and ___.”
 d|The book became a bestseller, and the ★ now signs copies ___.
 `.trim().split('\n')) {
     if (l.startsWith('# ')) STORIES.push({ id: STORIES.length, title: l.slice(2), lines: [] });
@@ -952,13 +955,13 @@ space station|astronaut,orbit,rocket|weightless,floating,futuristic|float,orbit,
         maxWord: RULES.maxWord, maxGuess: RULES.maxGuess, cardNo: this.card + 1, pick: this.pick,
       };
       if (!isG || open) { v.secret = this.secret; v.card = WORD_CARDS[this.card].slice(); }
-      // the title is on the front of the story card, so it shows once the guesser turns the card over
-      if (this.story != null && this.phase !== 'write') v.title = STORIES[this.story].title;
+      // writers see the title while they write; the guesser sees it once the story is read out
+      if (this.story != null && (this.phase !== 'write' || !isG)) v.title = STORIES[this.story].title;
       v.slots = this.slots.map((s, k) => {
         const c = STORIES[this.story].lines[s.line], up = k < this.flipped || this.phase === 'over' || this.phase === 'result';
         const o = { line: s.line + 1, pos: c.pos, writer: s.writer, done: !!s.word, up };
         if (up) { o.text = c.text; o.word = s.word; }
-        else if (s.writer === seat) o.word = s.word;     // your own card: you see your word, never the sentence
+        else if (s.writer === seat) { o.word = s.word; o.text = c.text; }    // your own line: you see it and your word, never anyone else's
         return o;
       });
       return v;

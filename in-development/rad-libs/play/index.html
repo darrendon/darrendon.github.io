@@ -62,6 +62,8 @@
   .stitle .secretbar{font-size:.62em;vertical-align:.18em}
   .scard.next{outline:3px dashed var(--t-accent);outline-offset:3px}
   .scard.mine{flex-direction:column;gap:10px}
+  .scard.mine .myline{position:relative;z-index:1;font:500 clamp(17px,2.4vw,20px)/1.45 Figtree,Jost,sans-serif;background:#fff;color:var(--t-ink);border-radius:10px;padding:10px 12px}
+  .scard.mine .myline .fill.gap{display:inline-block;min-width:4em}
   .scard.mine form{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
   .scard.mine input.rl-in{flex:1 1 160px;width:auto;border-color:rgba(255,255,255,.6);font-weight:700}
   .scard.mine .dt-btn{background:#fff;border-color:#fff;color:var(--t-ink)}
@@ -190,9 +192,14 @@
   function faceHTML(v, sl, k, secret) {
     return '<div class="scard face p-' + sl.pos + '" data-k="c' + k + '"><span class="ty"><span>' + 'Line ' + sl.line + ' · ' + R.POS[sl.pos].label + '</span>' + who(v, sl.writer, true) + '</span><span class="tx">' + sentenceHTML(sl, secret) + '</span></div>';
   }
+  // your own line while you write: the secret word in place, and your word (or a gap) in the blank
+  function previewHTML(text, secret, word) {
+    return text.split(/(★|___)/).map((part) => (part === '★' ? '<span class="secretbar shown">' + esc(secret) + '</span>' : part === '___' ? '<span class="fill gap" data-gap>' + (word ? esc(word) : '&nbsp;'.repeat(10)) + '</span>' : esc(part))).join('');
+  }
   function mineHTML(v, sl, k) {
     const P = R.POS[sl.pos];
-    const top = '<span class="ty">' + 'Line ' + sl.line + ' · Yours</span><span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>';
+    const top = '<span class="ty">' + 'Line ' + sl.line + ' · Yours · ' + P.label + '</span>' +
+      (sl.text ? '<span class="myline" data-preview="' + k + '">' + previewHTML(sl.text, v.secret, sl.done ? sl.word : ui.drafts[k]) + '</span>' : '<span class="ps">' + P.label + '</span><span class="ask">' + esc(P.ask) + '</span>');
     if (sl.done) return '<div class="scard back mine p-' + sl.pos + '">' + top + '<div class="locked"><b>' + esc(sl.word) + '</b><button class="tiny" data-unwrite="' + k + '">Change it</button></div></div>';
     return '<div class="scard back mine p-' + sl.pos + '">' + top +
       '<form data-write="' + k + '"><input class="rl-in" data-f="w' + k + '" data-draft="' + k + '" maxlength="' + v.maxWord + '" placeholder="One ' + P.label.toLowerCase() + '" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(ui.drafts[k] || '') + '"><button class="dt-btn" type="submit">Lock it in</button></form>' +
@@ -213,15 +220,15 @@
   function writeHTML(v) {
     if (v.isGuesser) {
       const done = v.slots.filter((s) => s.done).length;
-      return head(v, 'The writers are writing') + '<div class="stage"><div class="side"><div class="quiet">You picked <b>' + (v.pick + 1) + '</b>, so it’s ' + aOrAn(v.category) + '. The story card is face down. Each writer can see only which line is theirs and what kind of word its blank needs. ' + done + ' of ' + v.slots.length + ' written.</div>' +
+      return head(v, 'The writers are writing') + '<div class="stage"><div class="side"><div class="quiet">You picked <b>' + (v.pick + 1) + '</b>, so it’s ' + aOrAn(v.category) + '. Each writer can see only their own line of the story. You’ll hear it all at the end. ' + done + ' of ' + v.slots.length + ' written.</div>' +
         '<div class="story">' + v.slots.map((s, k) => backHTML(v, s, k)).join('') + '</div></div><aside class="side">' + sideHTML(v) + '</aside></div>';
     }
     const mine = v.slots.map((s, k) => [s, k]).filter(([s]) => s.writer === v.seat);
     const others = v.slots.map((s, k) => [s, k]).filter(([s]) => s.writer !== v.seat);
     return head(v, mineOpen(v) ? 'Write a word about the secret word' : 'Waiting on the other writers') +
       '<div class="stage"><div class="side">' +
-        '<div class="secret"><div><small>The secret word · ' + esc(v.category) + '</small><b>' + esc(v.secret) + '</b></div><span class="hush">Don’t say it! Write one word that points at it. You can’t see the story it goes into.</span></div>' +
-        '<div class="story">' + mine.map(([s, k]) => mineHTML(v, s, k)).join('') + '</div>' +
+        '<div class="secret"><div><small>The secret word · ' + esc(v.category) + '</small><b>' + esc(v.secret) + '</b></div><span class="hush">Don’t say it! Fill your line with one word that points at it. Only you can see your line.</span></div>' +
+        '<div class="story">' + titleHTML(v, v.secret) + mine.map(([s, k]) => mineHTML(v, s, k)).join('') + '</div>' +
         '<p class="muted">One word only: no proper nouns, and no form of the secret word. Adverbs usually end in -ly.</p>' +
         (others.length ? '<div class="story">' + others.map(([s, k]) => backHTML(v, s, k)).join('') + '</div>' : '') +
       '</div><aside class="side">' + sideHTML(v) + '</aside></div>';
@@ -262,7 +269,11 @@
   function wire(el, v, api) {
     const on = (sel, ev, fn) => el.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, (e) => fn(e, n)));
     on('[data-pick]', 'click', (e, b) => { snd('flip'); api.act({ t: 'pick', i: +b.dataset.pick }, b); });
-    on('[data-draft]', 'input', (e, n) => { ui.drafts[n.dataset.draft] = n.value; });
+    on('[data-draft]', 'input', (e, n) => {
+      const k = n.dataset.draft; ui.drafts[k] = n.value;
+      const gap = el.querySelector('[data-preview="' + k + '"] [data-gap]');
+      if (gap) gap.innerHTML = n.value.trim() ? esc(n.value.trim()) : '&nbsp;'.repeat(10);
+    });
     on('[data-write]', 'submit', (e, f) => {
       e.preventDefault(); const k = +f.dataset.write, w = (ui.drafts[k] || '').trim(), btn = f.querySelector('button');
       const why = R.wordWhy(w, v.secret);
@@ -293,7 +304,7 @@
     render,
     rules:
       '<p><b>One player guesses, everyone else writes.</b> The guesser picks a number from 1 to 4 on a word card they can’t see: 1 is a person, 2 a place, 3 a thing and 4 a wild card. Everyone else sees the secret word.</p>' +
-      '<p><b>Write blind.</b> A story card comes up face down. Its back lists only the blanks, one for each of its five lines: “1 Adjective · 2 Noun · 3 Verb…”. Each writer takes a line and writes one word that points at the secret word, without seeing the story. With fewer than five writers, skip line 4, then line 2: the story still makes sense. With three players, each writer writes two lines.</p>' +
+      '<p><b>Fill your line.</b> A story card comes up with a title and five lines, each with one blank. Each writer gets a line and sees only that line: fill its blank with one word that fits and points at the secret word. With fewer than five writers, skip line 4, then line 2: the story still makes sense. With three players, each writer writes two lines.</p>' +
       '<p><b>Story time.</b> The guesser turns the card over and reads the title, then the story one line at a time, saying “BLANK” wherever the secret word goes: “The BLANK hadn’t been to the dentist in years, and its smile was looking pretty <u>grumpy</u>.”</p>' +
       '<p><b>Guess.</b> Once the whole story is read, the guesser guesses once. Right is a star. The guesser moves one seat each round; after seven rounds, see how rad you were.</p>' +
       '<p><b>Bots or friends.</b> Play against bots right here, or host a table, share the code, and play with everyone on a call so the guesser can read the story out loud.</p>',
