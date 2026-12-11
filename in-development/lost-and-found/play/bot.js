@@ -69,7 +69,7 @@
       return w;
     }
     const wordsOf = (s) => String(s).toLowerCase().replace(/[’']s\b/g, '').replace(/[^a-z0-9&]+/g, ' ').trim().split(' ').filter(Boolean);
-    const toks = (s) => wordsOf(s).filter((w) => !STOP.has(w)).map(stem);
+    const toks = (s) => { const w = wordsOf(s), k = w.filter((x) => !STOP.has(x)); return (k.length ? k : w).map(stem); };   // a name made only of small words ("can") keeps them
     const pk = (s) => toks(s).join(' ');
     const GID = new Map(), HEADS = [];
     GROUPS.forEach((g, i) => { HEADS.push(g[0]); for (const w of g) { const k = pk(w); if (!k) continue; if (!GID.has(k)) GID.set(k, []); if (!GID.get(k).includes(i)) GID.get(k).push(i); } });
@@ -199,11 +199,15 @@
       const legal = (card, fill) => fill && fill.length <= RULES.maxFill && !joined(fill) && !namesAny(fill, S.names) && !used.has(pk(fill)) && !(/\b(a|an) ___/.test(CLUES[card]) && /^([aeiou]|a |an |the )/i.test(fill));
       const left = new Map();
       const leftBy = (card, fill) => { const key = card + '|' + fill; if (!left.has(key)) left.set(key, ITEMS.reduce((n, t, k) => n + (live[k] && truth(card, fill, t) > 0 ? 1 : 0), 0)); return left.get(key); };
+      const rule = g.detailRule || 'any';
+      // how many things on the counter a fill is true of (the lost item, if it's up, always counts)
+      const onCounter = (card, fill) => g.slots.reduce((n, sl) => { if (sl.status !== 'ok') return n; const T = slotThing(sl); return n + (sl.secret || T === S || (T && truth(card, fill, T) >= 0.7) ? 1 : 0); }, 0);
       g.slots.forEach((sl, i) => {
         if (sl.status !== 'ok') return;
-        const A = slotThing(sl);   // true of at least one thing on the counter, whichever it is
+        const A = slotThing(sl);   // the thing on the counter the detail is also true of
+        if (rule !== 'any' && (sl.secret || A === S)) return;   // under 'wrong' and 'two' it has to be a wrong one
         for (const card of g.hand) {
-          for (const fill of options(card, S, A, sl.word)) if (legal(card, fill)) cands.push({ card, fill, count: leftBy(card, fill) });
+          for (const fill of options(card, S, A, sl.word)) if (legal(card, fill) && (rule !== 'two' && rule !== 'two1' || onCounter(card, fill) >= 2)) cands.push({ card, fill, count: leftBy(card, fill) });
           if (U[card] && legal(card, U[card])) last.push({ card, fill: U[card] });
         }
       });
@@ -223,6 +227,8 @@
         // a detail the bot can't read is still true of something that was on the counter when it was given
         const there = (c.counter || []).map(findThing).filter(Boolean);
         ITEMS.forEach((t, k) => { const s = truth(c.card, c.fill, t); sc[k] += s == null ? (there.some((A) => A !== t && shares(c.card, t, A)) ? 1 : 0) : s > 0 ? 3 * s : 4 * s; });
+        // under 'wrong', a detail that fits only one thing on the counter can't be about that thing
+        if (g.detailRule === 'wrong' && there.length) { const fit = there.filter((A) => truth(c.card, c.fill, A) >= 0.7); if (fit.length === 1) { const k = ITEMS.indexOf(fit[0]); if (k >= 0) sc[k] -= 6; } }
       }
       return sc;
     }

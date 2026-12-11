@@ -235,7 +235,7 @@ for (const n of [2, 3, 4, 6, 8]) {
     let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck in ' + g.phase); assert(steps++ < 500, 'a bot game ran too long'); }
     for (const s of g.guessers()) assert(g.players[s].bot, 'bot seat');
     if (g.result.win) won++;
-    for (const c of g.clues) { det++; assert(c.fill === 'something' || U.has(c.fill) || D.Bot.truth(c.card, c.fill, D.ITEMS[g.secretItem]) > 0, 'a bot said something untrue of its own item: ' + c.text); assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
+    for (const c of g.clues) { det++; if (!U.has(c.fill) && c.fill !== 'something') assert(c.counter.some((w) => !D.isItem(w, g.secretItem) && D.Bot.findThing(w) && D.Bot.truth(c.card, c.fill, D.Bot.findThing(w)) >= 0.7), 'a bot detail fit no wrong item on the counter: ' + c.text); assert(c.fill === 'something' || U.has(c.fill) || D.Bot.truth(c.card, c.fill, D.ITEMS[g.secretItem]) > 0, 'a bot said something untrue of its own item: ' + c.text); assert(!D.joined(c.fill) && !D.namesAny(c.fill, D.ITEMS[g.secretItem].names), 'a bot broke the detail rules: ' + c.text); if (c.fill === 'something') none++; else if (U.has(c.fill)) last++; }
   }
   botLines.push(n + ' bots: ' + Math.round(100 * won / BOTN) + '% returned, ' + (100 * last / det).toFixed(1) + '% last-resort details, ' + (100 * none / det).toFixed(2) + '% blanks');
 }

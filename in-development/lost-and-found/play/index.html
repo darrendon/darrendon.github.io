@@ -279,7 +279,7 @@
       const c = v.hand.find((x) => x.id === ui.card), [a, b] = c.prompt.split('___');
       const fill = ui.fill.trim(), one = fill && !D.joined(fill), named = fill && D.namesAny(fill, v.secretNames);
       h += '<div class="say">' + (a ? '<span>' + esc(a.trim()) + '</span>' : '') + '<input class="lf-in" data-f="fill" data-fill maxlength="' + v.maxFill + '" placeholder="fill in the blank" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(ui.fill) + '">' + (b ? '<span>' + esc(b.trim()) + '</span>' : '') + '</div>' +
-        '<p class="muted">Your detail has to be true of <b>at least one thing on the counter</b>. Nobody checks: that’s on you. The clerks decide what still fits.</p>' +
+        '<p class="muted">Your detail has to be true of <b>at least one wrong item on the counter</b>, not just your own. Nobody checks: that’s on you. The clerks decide what still fits.</p>' +
         '<ul class="checks"><li class="' + (one && !named ? 'ok' : '') + '">' + (named ? 'Don’t name your own item' : fill && !one ? 'One idea only: no “and”, “or” or “not”' : 'The blank is filled in') + '</li></ul>' +
         '<div class="row"><button class="dt-btn go" data-give' + (v.ready ? '' : ' disabled') + '>Add the detail</button><button class="dt-btn ghost sm" data-uncard>Choose another card</button></div>';
     }
@@ -311,7 +311,7 @@
     else if (v.phase === 'sort') title = K ? 'Detail ' + v.round + ': the clerks are sorting the counter' : myJudging(v) ? 'Does your item still fit?' : 'Detail ' + v.round + ' of ' + v.rounds;
     else if (K) title = v.ready ? 'Detail ' + v.round + ': describe your item' : 'Detail ' + v.round + ': waiting on the counter';
     else title = v.slots.some((s) => s.status === 'empty' && s.owner === v.seat) ? 'Bring something up to the counter' : 'Detail ' + v.round + ' of ' + v.rounds;
-    const main = (K ? '<div class="quiet">You lost this: <span class="lost-pic">' + esc(v.secretPic) + '</span>' + (v.phase === 'counter' ? ' Pick a card and fill in the blank with something that’s also true of at least one thing on the counter.' : '') + '</div>' : '') +
+    const main = (K ? '<div class="quiet">You lost this: <span class="lost-pic">' + esc(v.secretPic) + '</span>' + (v.phase === 'counter' ? ' Pick a card and fill in the blank with something that’s also true of at least one wrong item on the counter.' : '') + '</div>' : '') +
       nowHTML(v) + counterBox(v, 'view') + (K && v.phase === 'counter' ? composeHTML(v) : '') +
       (K ? '' : '<p class="muted">' + (v.phase === 'accuse' ? 'Talk it over and agree on one thing to hand over. It can be on the counter or not.' : v.phase === 'sort' ? '' : 'Whatever you bring up has to fit every detail on the claim form, and all four items must be different.') + '</p>');
     return head(v, title) + '<div class="stage"><div class="side">' + main + '</div><aside class="side">' + formHTML(v) + accuseHTML(v) + '</aside></div>';
@@ -380,7 +380,7 @@
     rules:
       '<p><b>Someone lost something.</b> Each round of play starts with one player stepping up as the customer at the lost-and-found counter. They secretly pick the picture of what they lost from a card of six. They know exactly what it looks like, but they can’t say what it’s called. Everyone else works the counter.</p>' +
       '<p><b>The counter.</b> Four items sit on the counter, each on a claim tag owned by a clerk. They start as four things from the back room. Everything on the counter has to fit every detail so far, and all four must be different. When a tag is empty, its clerk brings up something new.</p>' +
-      '<p><b>The detail.</b> The customer plays one detail card and fills in its blank: “It’s mostly made of <u>fabric</u>.” It has to be true of their lost item and of at least one thing on the counter. Nobody checks that: it’s on the customer’s honor. So a detail can only get as specific as the clerks’ finds are close.</p>' +
+      '<p><b>The detail.</b> The customer plays one detail card and fills in its blank: “It’s mostly made of <u>fabric</u>.” It has to be true of their lost item and of at least one <i>wrong</i> item on the counter, so it can never single out the lost item, even once it’s up there. Nobody checks that: it’s on the customer’s honor. So a detail can only get as specific as the clerks’ finds are close.</p>' +
       '<p><b>Back to the shelf.</b> Each clerk decides whether the item on their own tag still fits. What doesn’t goes back on the shelf, and its clerk brings up something new. One item always stays on the counter from round to round.</p>' +
       '<p><b>Is this yours?</b> After the last detail, the clerks agree on one thing to hand over. Name the lost item (any fair name for the picture counts) and everyone wins. You can hand something over early, but only once.</p>' +
       '<p><b>Undo.</b> Made a mistake? “Undo my last move” takes back your own last move, as long as nobody else has moved since.</p>' +

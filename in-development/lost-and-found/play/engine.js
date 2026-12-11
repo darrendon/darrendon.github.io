@@ -1,6 +1,6 @@
 /* Lost & Found — rules engine.
    A customer has lost something. The clerks bring things up from the back and set them on the counter, and
-   the customer can only describe their item with details that are also true of something that's there.
+   the customer can only describe their item with details that are also true of something wrong that's there.
    Runs in the host's browser through the shared table (assets/js/dev-table.js) and in node for sim.js.
 
    Each customer starts with a player stepping up to be the customer (anyone can). They pick their lost item,
@@ -10,7 +10,8 @@
      1. The clerks fill any empty tags: every item on the counter must fit every detail so far, and all four
         must differ. That's on the clerks; what they bring up goes straight on the counter.
      2. The customer plays one detail card from a hand of five and fills in its blank ("It's mostly made of
-        fabric"). The detail has to be true of at least one thing on the counter. That's on the customer's
+        fabric"). The detail has to be true of at least one WRONG thing on the counter, so it can't single out the
+        lost item even when it's up there. That's on the customer's
         honor: the game doesn't check it.
      3. Each clerk decides whether the item on their tag still fits; what doesn't goes back on the shelf. One
         item always stays on the counter from round to round.
@@ -206,6 +207,11 @@
       this.rng = () => { let x = this.rs; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; this.rs = x; return x / 4294967296; };
       this.undoStack = [];
       this.rounds = [4, 5, 6].includes(+opts.rounds) ? +opts.rounds : RULES.rounds;
+      // what every detail has to be true of (on the customer's honor; only the bots read this). The game uses 'wrong':
+      // at least one wrong thing on the counter. Kept for comparing in tests: 'any' at least one thing, 'two' at least
+      // two things with two always staying, 'two1' at least two things with one staying.
+      this.detailRule = ['any', 'wrong', 'two', 'two1'].includes(opts.detailRule) ? opts.detailRule : 'wrong';
+      this.minStay = this.detailRule === 'two' ? 2 : 1;
       this.gameNo = 0; this.won = 0; this.lost = 0;
       this.cardBag = []; this.clueBag = [];
       this.newCase(opts.knower == null ? 0 : opts.knower % this.N);
@@ -395,7 +401,7 @@
           if (!fill) return no('Fill in the blank.');
           if (joined(fill)) return no('One idea per detail: no “and”, “or” or “not” in the blank.');
           if (namesAny(fill, ITEMS[this.secretItem].names)) return no('You can’t name your own item.');
-          // The detail has to be true of at least one thing on the counter. That's on the customer's honor:
+          // The detail has to be true of at least one wrong thing on the counter. That's on the customer's honor:
           // the game doesn't check it, and the clerks decide what it's true of.
           const prompt = CLUES[card];
           this.pending = { card, prompt, fill, text: fillClue(prompt, fill), counter: this.slots.map((sl) => sl.word) };
@@ -414,7 +420,7 @@
         if (isK || sl.owner !== seat) return no(sl.owner >= 0 ? 'That tag belongs to ' + this.players[sl.owner].name + '.' : 'Not your tag.');
         if (sl.status !== 'judge' && sl.status !== 'kept' && sl.status !== 'shelf') return no('Nothing to decide there.');
         // one item always stays on the counter from round to round, so the last tag standing can't be shelved
-        if (!a.ok && this.slots.every((s, k) => k === i || s.status === 'shelf')) return no('One item always stays on the counter. Keep this one, or bring another back first.');
+        if (!a.ok && this.slots.filter((s, k) => k !== i && s.status !== 'shelf').length < this.minStay) return no((this.minStay === 1 ? 'One item always stays' : 'Two items always stay') + ' on the counter. Keep this one, or bring another back first.');
         sl.status = a.ok ? 'kept' : 'shelf';
         if (this.slots.every((s) => s.status === 'kept' || s.status === 'shelf')) this.finishSort();
         return { ok: true };
