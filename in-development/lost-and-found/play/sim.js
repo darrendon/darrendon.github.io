@@ -122,12 +122,11 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
           assert(!game.act(K, { t: 'keep', slot: i, ok: true }).ok, 'the customer sorted the counter');
           const other = Gs.find((s) => s !== o); if (other != null) assert(!game.act(other, { t: 'keep', slot: i, ok: true }).ok, 'sorted someone else’s tag');
           want[i] = sl.secret ? Math.random() < 0.9 : Math.random() < 0.5;
-          if (sl.secret && !want[i]) secretShelved++;
         }
         const words = game.slots.map((s) => game.label(s));
         const order = Object.keys(want).map(Number);
         // one item always stays: shelving all four is refused at the last tag
-        if (Math.random() < 0.25) {
+        if (Math.random() < 0.25 && !order.slice(0, -1).some((i) => game.slots[i].secret)) {
           for (const i of order.slice(0, -1)) assert(game.act(game.slots[i].owner, { t: 'keep', slot: i, ok: false }).ok, 'shelve');
           const z = order[order.length - 1];
           assert(!game.act(game.slots[z].owner, { t: 'keep', slot: z, ok: false }).ok && game.phase === 'sort', 'the whole counter went back to the shelf');
@@ -138,6 +137,13 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         if (order.length > 1) { game.act(game.slots[order[0]].owner, { t: 'keep', slot: order[0], ok: !want[order[0]] }); }
         for (const i of order) assert(game.act(game.slots[i].owner, { t: 'keep', slot: i, ok: want[i] }).ok, 'keep');
         const last = game.clues[game.clues.length - 1];
+        const lostIt = order.some((i) => !want[i] && words[i] && D.isItem(words[i], game.secretItem) || (!want[i] && game.result && game.result.how === 'shelved'));
+        if (game.phase === 'end') {   // the lost item went back on the shelf
+          assert(game.result.how === 'shelved' && !game.result.win && game.shelvedWord && lostIt, 'shelving the lost item ends the visit');
+          assert(game.view(Gs[0]).secret === secret && game.view(Gs[0]).shelvedWord === game.shelvedWord && !game.view(K).canUndo, 'the end shows what was shelved');
+          secretShelved++; done = true; break;
+        }
+        assert(!lostIt, 'the lost item was shelved and the visit went on');
         assert(last && last.kept.length >= 1, 'one item always stays');
         assert(last.kept.length === order.filter((i) => want[i]).length && last.shelved.length === order.filter((i) => !want[i]).length, 'the clerks’ choices stand');
         for (const i of order) if (!want[i]) assert(last.shelved.includes(words[i]), 'shelved what they shelved');
@@ -164,7 +170,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         assert(game.act(game.knower, { t: 'judge', ok: Math.random() < 0.1 }).ok, 'judge');
       }
       assert(game.phase === 'end' && game.result, 'the customer goes home');
-      if (D.norm(game.accused.word) === D.norm(secret)) assert(game.result.win && game.result.how === 'exact', 'the right item lost');
+      if (game.accused && D.norm(game.accused.word) === D.norm(secret)) assert(game.result.win && game.result.how === 'exact', 'the right item lost');
       const ve = game.view(Gs[0]); assert(ve.secret === secret && ve.card.length === 6, 'the end shows the lost item');
       cases++; if (game.result.win) wins++;
       const k0 = game.knower;
@@ -242,13 +248,13 @@ for (const n of [2, 3, 4, 6, 8]) {
 console.log('ok · ' + cases + ' customers at 2–8 players · ' + details + ' details · ' + writes + ' items brought up · ' + stepBacks + ' customers who stepped back · ' + early + ' early hand-overs · ' + judged + ' answers judged by the customer · ' + secretShelved + ' times the clerks shelved the lost item · ' + lastStand + ' tries to clear the whole counter refused · largest view ' + size + ' bytes');
 
 // the same tables with every bot detail reworded the way a person might put it (a thesaurus neighbor or a plural)
-let rewon = 0;
+let rewon = 0, reshelved = 0;
 for (let k = 0; k < BOTN; k++) {
   const g = new D.Game(Array.from({ length: 4 }, (_, i) => ({ name: 'Bot ' + i, bot: true })), {}, { seed: k * 17 + 3 });
   g.botDetail = (c) => { if (c === 'redraw' || c.card === 97 || c.card === 98) return c; const f = D.Bot.paraphrase(c.fill, g.rng); return f && f.length <= D.RULES.maxFill && !D.joined(f) && !D.namesAny(f, D.ITEMS[g.secretItem].names) ? Object.assign({}, c, { fill: f }) : c; };
   let steps = 0; while (g.phase !== 'end') { assert(g.botStep(), 'the bots got stuck on a reworded detail in ' + g.phase); assert(steps++ < 500, 'a reworded game ran too long'); }
-  if (g.result.win) rewon++;
+  if (g.result.win) rewon++; if (g.result.how === 'shelved') reshelved++;
 }
-botLines.push('4 bots with every detail reworded: ' + Math.round(100 * rewon / BOTN) + '% returned');
+botLines.push('4 bots with every detail reworded: ' + Math.round(100 * rewon / BOTN) + '% returned, ' + (100 * reshelved / BOTN).toFixed(1) + '% lost by shelving the lost item');
 botLines.push(READ + ' · ' + D.Bot.known + ' things known');
 console.log('bots · ' + BOTN + ' customers per table · ' + botLines.join(' · '));

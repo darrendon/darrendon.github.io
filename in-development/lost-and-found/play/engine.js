@@ -14,7 +14,8 @@
         lost item even when it's up there. That's on the customer's
         honor: the game doesn't check it.
      3. Each clerk decides whether the item on their tag still fits; what doesn't goes back on the shelf. One
-        item always stays on the counter from round to round.
+        item always stays on the counter from round to round. Put the lost item back on the shelf and everyone
+        loses on the spot.
    After the last detail the clerks hand over one thing together. Name the lost item (any fair name for the
    picture) and everyone wins; anything else and everyone loses. The clerks may also hand something over
    early, once.
@@ -225,7 +226,7 @@
       this.phase = 'role';
       this.suggested = suggested;   // who the table offers the role to; anyone can take it
       this.knower = null;
-      this.secret = null; this.secretItem = null; this.secretCard = null; this.openCard = null;
+      this.secret = null; this.secretItem = null; this.secretCard = null; this.openCard = null; this.shelvedWord = null;
       this.hand = []; this.redrawsLeft = RULES.redraws;
       this.round = 1;               // the detail about to be given
       this.clues = [];              // {card, prompt, fill, text, counter: [words then], kept: [words], shelved: [words]}
@@ -439,6 +440,16 @@
     // every tag has a ruling: shelve what doesn't fit, file the detail, refill or close the counter
     finishSort() {
       const p = this.pending, kept = [], shelved = [];
+      // the lost item went back on the shelf: the customer goes home empty-handed on the spot
+      const gone = this.slots.find((sl) => sl.status === 'shelf' && sl.secret);
+      if (gone) {
+        this.clues.push({ card: p.card, prompt: p.prompt, fill: p.fill, text: p.text, counter: p.counter,
+          kept: this.slots.filter((sl) => sl.status === 'kept').map((sl) => sl.word), shelved: this.slots.filter((sl) => sl.status === 'shelf').map((sl) => sl.word) });
+        this.pending = null;
+        this.shelvedWord = gone.word;
+        this.finish(false, 'shelved');
+        return;
+      }
       this.slots.forEach((sl, i) => {
         if (sl.status === 'kept') { kept.push(this.label(sl)); sl.status = 'ok'; sl.survived++; }
         else { shelved.push(this.label(sl)); sl.note = { word: this.label(sl), why: 'clue' }; sl.status = 'empty'; sl.word = ''; sl.item = null; sl.dealt = false; sl.secret = false; sl.survived = 0; }
@@ -482,6 +493,7 @@
         accused: this.accused, result: this.result,
         maxWord: RULES.maxWord, maxFill: RULES.maxFill,
       };
+      if (this.phase === 'end') v.shelvedWord = this.shelvedWord;
       v.canUndo = this.undoFor(seat) >= 0;
       if ((isK || open) && this.secretItem != null) { v.secretPic = ITEMS[this.secretItem].pic; v.secretNames = ITEMS[this.secretItem].names.slice(); }
       if (open) v.secret = this.secret;
@@ -492,7 +504,7 @@
     }
   }
 
-  const SNAP = ['rs', 'phase', 'suggested', 'knower', 'secret', 'secretItem', 'secretCard', 'openCard', 'hand', 'redrawsLeft', 'round', 'clues', 'pending', 'wrote', 'slots', 'proposal', 'accused', 'result', 'gameNo', 'won', 'lost', 'cardBag', 'clueBag'];
+  const SNAP = ['rs', 'phase', 'suggested', 'knower', 'secret', 'secretItem', 'secretCard', 'openCard', 'hand', 'redrawsLeft', 'round', 'clues', 'pending', 'wrote', 'slots', 'proposal', 'accused', 'result', 'gameNo', 'won', 'lost', 'cardBag', 'clueBag', 'shelvedWord'];
   const api = { Game, RULES, CLUES, ITEMS, CARDS, WORD_CARDS, sameWord, norm, fillClue, joined, namesItem, namesAny, itemOf, isItem };
   const makeBot = NODE ? require('./bot.js') : root.LostAndFoundBot;
   const Bot = makeBot ? makeBot(api) : null;

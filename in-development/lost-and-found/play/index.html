@@ -219,7 +219,8 @@
     const cls = ['tag'];
     if (K && s.secret) cls.push('secret');
     let extra = '';
-    if (v.phase === 'sort') {
+    if (v.phase === 'end' && s.status === 'shelf') { cls.push('shelf'); extra = '<span class="stamp">Back on the shelf</span>'; }
+    else if (v.phase === 'sort') {
       if (s.status === 'judge' || s.status === 'kept' || s.status === 'shelf') {
         if (s.status === 'shelf') cls.push('shelf');
         if (mine) extra = '<div class="seg"><button class="dt-btn' + (s.status === 'kept' ? ' on' : '') + '" data-keep="' + i + '" data-ok="1">Still fits</button><button class="dt-btn' + (s.status === 'shelf' ? ' on out' : '') + '" data-keep="' + i + '" data-ok="0">Back to the shelf</button></div>';
@@ -245,7 +246,7 @@
   }
   function nowHTML(v) {
     const p = v.pending; if (!p) return '';
-    return '<div class="detail-now"><span class="lbl">' + (v.isKnower ? 'You said' : who(v, v.knower) + ' says') + '</span><span class="t">“' + detailHTML(p) + '”</span><span class="muted">' + (v.isKnower ? 'Each clerk decides whether the item on their tag still fits.' : myJudging(v) || v.slots.some((s) => s.owner === v.seat && (s.status === 'kept' || s.status === 'shelf')) ? 'Does the item on your tag still fit? If not, it goes back on the shelf. One item always stays on the counter. You can change your mind until every clerk has decided.' : 'The other clerks are deciding about their tags.') + '</span></div>';
+    return '<div class="detail-now"><span class="lbl">' + (v.isKnower ? 'You said' : who(v, v.knower) + ' says') + '</span><span class="t">“' + detailHTML(p) + '”</span><span class="muted">' + (v.isKnower ? 'Each clerk decides whether the item on their tag still fits.' : myJudging(v) || v.slots.some((s) => s.owner === v.seat && (s.status === 'kept' || s.status === 'shelf')) ? 'Does the item on your tag still fit? If not, it goes back on the shelf, but if that was the lost item, everyone loses. One item always stays on the counter. You can change your mind until every clerk has decided.' : 'The other clerks are deciding about their tags.') + '</span></div>';
   }
 
   /* ---- the clerks agree on one thing to hand over */
@@ -322,10 +323,10 @@
     return head(v, '“Is this yours?”') + '<div class="panel"><p class="muted">You handed ' + who(v, v.knower) + '</p><p class="big-q">' + esc(a.word) + '</p><p class="muted">The customer is taking a close look…</p></div>' + formHTML(v);
   }
   function endHTML(v) {
-    const r = v.result, a = v.accused;
-    const line = r.win ? (r.how === 'judged' ? 'Close enough: that’s it!' : 'That’s it! Reunited at last.') + (a.round < v.rounds ? ' And with ' + (v.rounds - a.round) + ' detail' + (v.rounds - a.round === 1 ? '' : 's') + ' to spare.' : '')
+    const r = v.result, a = v.accused || { round: v.round, word: '' };
+    const line = r.how === 'shelved' ? 'The clerks put <b>' + esc(v.shelvedWord) + '</b> back on the shelf. That was it! The customer leaves empty-handed.' : r.win ? (r.how === 'judged' ? 'Close enough: that’s it!' : 'That’s it! Reunited at last.') + (a.round < v.rounds ? ' And with ' + (v.rounds - a.round) + ' detail' + (v.rounds - a.round === 1 ? '' : 's') + ' to spare.' : '')
       : 'The clerks handed over <b>' + esc(a.word) + '</b>. The customer leaves empty-handed.';
-    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? 'Returned' : 'Not mine') + '</span><p>' + who(v, v.knower) + ' lost <span class="item"><span class="lost-pic">' + esc(v.secretPic) + '</span> ' + esc(v.secret) + '</span></p><p>' + line + '</p>' +
+    return '<div class="panel final"><span class="ban ' + (r.win ? 'win' : 'lose') + '">' + (r.win ? 'Returned' : r.how === 'shelved' ? 'Shelved' : 'Not mine') + '</span><p>' + who(v, v.knower) + ' lost <span class="item"><span class="lost-pic">' + esc(v.secretPic) + '</span> ' + esc(v.secret) + '</span></p><p>' + line + '</p>' +
       '<div class="row" style="justify-content:center;margin-top:16px"><button class="dt-btn go" data-again>Next customer</button>' + (v.canUndo ? '<button class="dt-btn ghost sm" data-undo>Undo my answer</button>' : '') + '</div>' +
       '<p class="muted" style="margin-top:10px">Items returned this session: ' + v.won + ' of ' + (v.won + v.lost) + '</p></div>' +
       '<div class="stage"><div class="side">' + counterBox(v, 'view') + '<div class="wcard"><header>The customer’s card</header><ol class="pics">' + v.card.map((w, i) => '<li class="' + (i === v.cardHit ? 'hit' : '') + '"><span class="it">' + esc(w) + '</span></li>').join('') + '</ol></div></div><aside class="side">' + formHTML(v) + '</aside></div>';
@@ -381,7 +382,7 @@
       '<p><b>Someone lost something.</b> Each round of play starts with one player stepping up as the customer at the lost-and-found counter. They secretly pick the picture of what they lost from a card of six. They know exactly what it looks like, but they can’t say what it’s called. Everyone else works the counter.</p>' +
       '<p><b>The counter.</b> Four items sit on the counter, each on a claim tag owned by a clerk. They start as four things from the back room. Everything on the counter has to fit every detail so far, and all four must be different. When a tag is empty, its clerk brings up something new.</p>' +
       '<p><b>The detail.</b> The customer plays one detail card and fills in its blank: “It’s mostly made of <u>fabric</u>.” It has to be true of their lost item and of at least one <i>wrong</i> item on the counter, so it can never single out the lost item, even once it’s up there. Nobody checks that: it’s on the customer’s honor. So a detail can only get as specific as the clerks’ finds are close.</p>' +
-      '<p><b>Back to the shelf.</b> Each clerk decides whether the item on their own tag still fits. What doesn’t goes back on the shelf, and its clerk brings up something new. One item always stays on the counter from round to round.</p>' +
+      '<p><b>Back to the shelf.</b> Each clerk decides whether the item on their own tag still fits. What doesn’t goes back on the shelf, and its clerk brings up something new. One item always stays on the counter from round to round. <b>Put the lost item back on the shelf and everyone loses on the spot.</b></p>' +
       '<p><b>Is this yours?</b> After the last detail, the clerks agree on one thing to hand over. Name the lost item (any fair name for the picture counts) and everyone wins. You can hand something over early, but only once.</p>' +
       '<p><b>Undo.</b> Made a mistake? “Undo my last move” takes back your own last move, as long as nobody else has moved since.</p>' +
       '<p><b>Bots.</b> Play against bots or fill empty seats with them. Each round you choose who’s the customer. The bots know about 5,000 everyday things and a thesaurus of ways to say them, so write what you’d write for a person. When the details run out, a bot clerk suggests what to hand over; agree, or suggest something else and the bots will go along. The pictures are emoji for now.</p>',
