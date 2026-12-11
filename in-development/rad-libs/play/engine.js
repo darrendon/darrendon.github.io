@@ -42,7 +42,8 @@
 
   /* The 35 story cards: enough for five games with no story twice. Each is a title and five lines; ★ is the
      secret word (read as BLANK), ___ the writer's blank. Lines 2 and 4 can be skipped. Kept in step with
-     the Story Cards tab of Darren's Rad Libs card sheet. n/a/v/d = noun, adjective, verb, adverb. */
+     the Story Cards tab of Darren's Rad Libs card sheet. n/a/v/d = noun, adjective, verb, adverb. Lines 1, 3
+     and 5 always hold at least one noun, the strongest kind of clue, so every round has one. */
   const POS_OF = { n: 'noun', a: 'adjective', v: 'verb', d: 'adverb' };
   const STORIES = [];
   for (const l of `
@@ -59,7 +60,7 @@ n|At the campfire, the ★ told a scary story about the ___.
 v|During the talent show, the ★ stood up to ___ for the whole camp.
 d|On the last day, the ★ hugged the counselors ___ and promised to come back next summer.
 # The ★ Runs for Mayor
-a|Tired of potholes, the ★ announced it was running for mayor and promised a more ___ town.
+n|Tired of potholes, the ★ announced it was running for mayor and promised to put the ___ on every corner.
 n|Its campaign posters showed the ★ shaking hands with the ___.
 d|At the big debate, the ★ answered every question ___.
 a|Its opponent called the ★ “dangerously ___.”
@@ -81,7 +82,7 @@ a|After the holidays, the ★ looked in the mirror and decided it was a little t
 n|The trainer handed the ★ a towel, a water bottle, and the ___.
 v|For its first workout, the ★ had to ___ for ten minutes straight.
 d|The other gym members watched ___ from the treadmills.
-a|Six months later, the ★ is the most ___ member of the gym.
+n|Six months later, the ★ is the gym’s most famous member, and there’s a statue of it lifting the ___.
 # The ★’s Job Interview
 d|The ★ showed up to its job interview ___ and five minutes late.
 n|When the boss asked what it could bring to the team, the ★ said, “The ___.”
@@ -105,7 +106,7 @@ v|The ★ had always wanted a pet, someone to ___ with.
 n|At the shelter, it fell in love with a puppy that looked just like the ___.
 d|The ★ carried the puppy home ___.
 v|The very first night, the ★ taught the puppy how to ___.
-a|Now everyone says the puppy is just as ___ as the ★.
+n|Now the puppy follows the ★ everywhere and sleeps every night curled up on the ___.
 # The ★ Goes Camping
 n|The ★ pitched its tent deep in the woods, right next to the ___.
 d|It tried to start a fire by rubbing two sticks together ___.
@@ -177,7 +178,7 @@ a|On the day of its driving test, the ★ was nervous and a little ___.
 n|Before starting the car, it adjusted the mirrors and the ___.
 d|The ★ pulled out of the parking lot ___.
 v|At the stop sign, it forgot to brake and decided to ___ instead.
-a|The instructor passed it anyway for being “unforgettably ___.”
+n|The instructor passed it anyway, and the ★ celebrated by driving straight to the ___.
 # The ★ Goes to a Haunted House
 v|On Halloween, the ★ dared its friends to ___ inside the haunted house.
 n|The front door creaked open, and there stood the ___.
@@ -251,7 +252,7 @@ a|At midnight, the ghost stories got more and more ___.
 d|Then the ★ snored ___ all night long.
 n|In the morning, the ★ made everyone pancakes shaped like the ___.
 # The ★ Writes a Book
-a|The ★ decided to write a book about its life, and it wanted it to be very ___.
+n|The ★ decided to write a book about its life, starting with the day it met the ___.
 n|The first chapter was all about its childhood with the ___.
 v|In the most dramatic chapter, the ★ finally learns to ___.
 a|One critic called the book “long, confusing, and ___.”

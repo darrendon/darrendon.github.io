@@ -13,6 +13,7 @@ assert(D.STORIES.every((st) => st.title.includes('★') && st.lines.length === 5
 assert(D.STORIES.every((st) => st.lines.every((l) => l.text.split('___').length === 2 && l.text.split('★').length <= 2)), 'one blank a line, the secret word at most once');
 assert(D.STORIES.every((st) => st.lines.every((l) => !/\b(a|an) (★|___)/i.test(l.text))), 'no “a ★” or “a ___”: a/an would be wrong for half the words');
 assert(new Set(D.STORIES.map((st) => st.title)).size === 35, 'no story twice');
+assert(D.STORIES.every((st) => [0, 2, 4].some((k) => st.lines[k].pos === 'noun')), 'a noun in lines 1, 3 or 5, so every round at every count has one');
 const all = D.WORD_CARDS.flat();
 assert(D.WORD_CARDS.length === 50 && D.WORD_CARDS.every((c) => c.length === 4), '50 cards of four');
 assert(new Set(all.map(D.norm)).size === 200, 'no secret word twice');
@@ -53,6 +54,7 @@ for (let n = D.RULES.minPlayers; n <= D.RULES.maxPlayers; n++) {
         assert(game.view(gs).category === D.CATEGORIES[i] && game.secret === D.WORD_CARDS[game.card][i], 'the number is the category');
         const K = (n - 1) * (n === 3 ? 2 : 1), lines = game.slots.map((s) => s.line);
         assert(game.slots.length === K, 'dealt ' + game.slots.length + ' lines at ' + n + ' players');
+        assert(game.slots.some((s) => D.STORIES[game.story].lines[s.line].pos === 'noun'), 'a round without a noun');
         assert(JSON.stringify(lines) === JSON.stringify({ 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] }[K]), 'lines ' + lines + ' for ' + K + ' clues');
         assert(game.slots.every((s, k) => s.writer === W[k % W.length] && s.writer !== gs), 'dealt clockwise from the guesser');
         assert(game.view(gs).title === undefined && game.view(W[0]).title === undefined, 'the title stays hidden while the writers write');
