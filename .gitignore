@@ -5,3 +5,7 @@ games/*/*-print-and-play-*.pdf
 shots/
 games/abducted/video/src/build/
 games/abducted/video/src/voiceover.m4a
+
+# Art build byproducts
+__pycache__/
+games/*/img/src/out/
