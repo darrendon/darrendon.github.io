@@ -1,6 +1,6 @@
 """Down for the Count box and card back, in the flat, minimal style of the cards.
 Box front: royal blue, fight-poster title (tall condensed type leaning forward, a big yellow COUNT), the count as three
-discs in the colours of cards 1, 2 and 3, and a championship belt. Card back: a small version of the box, upright.
+discs in bronze, silver and gold, and a championship belt. Card back: a small version of the box, upright.
    python3 box_flat.py           previews into out/box_flat.png, out/back_flat.png and out/box_side.png
    python3 box_flat.py install   writes img/box-front.webp (+ -240/-480), img/card-back.webp (+ -240), img/play/back.webp
                                  and the 3D textures tex/box-top.jpg, box-side.jpg, box-end.jpg, back.jpg;
@@ -18,7 +18,7 @@ YELLOW = '#FFCE1A'
 GOLD, GOLD_D, GOLD_L = '#FFC23C', '#E09A12', '#FFE08A'
 ANTON = 'font-family="Anton"'
 F7 = 'font-family="Inter Display" font-weight="700"'
-DISCS = (('1', '#13C2B0', '#FFFFFF'), ('2', '#FF7A1A', '#FFFFFF'), ('3', YELLOW, SHADOW))   # cards 1, 2 and 3
+DISCS = (('1', '#E3874A', '#FFFFFF'), ('2', '#DDE2EC', SHADOW), ('3', '#FFC23C', SHADOW))   # bronze, silver, gold: the count climbs to the belt
 
 def star(cx, cy, r, col, ri=0.45, rot=-90):
     pts = ' '.join(f'{cx + math.cos(math.radians(rot + i * 36)) * (r if i % 2 == 0 else r * ri):.1f},'
