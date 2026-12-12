@@ -37,18 +37,18 @@ def face(n):
     import base64, io
     R = RANK[n]; base = L.hexc(R)
     ink_num = L.hexc(L.shade(R, 0.24) if 0.3 * R[0] + 0.59 * R[1] + 0.11 * R[2] > 170 else R)       # yellow and gold numerals darkened to read on white
-    art = svg_png(moves.svg(n), f'face{n}', 700).crop((25, 40, 675, 690))
+    art = svg_png(moves.svg(n), f'face{n}', 808).crop((54, 108, 754, 754))     # scene x 40-560, y 80-560
     buf = io.BytesIO(); art.save(buf, 'PNG'); href = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-    name = moves.NAMES[n]; fs = min(64, int(600 / (len(name) * 0.8)))
+    name = moves.NAMES[n]; fs = min(76, int(600 / (len(name) * 0.8)))
     lab = str(n) + ('.' if n in (6, 9) else '')
     num = f'<text x="50" y="140" font-family="Inter Display" font-weight="900" font-size="112" fill="{ink_num}" letter-spacing="-2">{lab}</text>'
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
            f'<rect width="{W}" height="{H}" rx="38" fill="#FFFFFF"/>'
            f'<rect x="18" y="18" width="{W - 36}" height="{H - 36}" rx="26" fill="none" stroke="{base}" stroke-width="8"/>'
-           f'<circle cx="{W / 2}" cy="470" r="270" fill="{base}"/>'
-           f'<image href="{href}" x="50" y="110" width="650" height="650"/>'
+           f'<circle cx="{W / 2}" cy="462" r="314" fill="{base}"/>'
+           f'<image href="{href}" x="25" y="92" width="700" height="646"/>'
            f'{num}<g transform="rotate(180 {W / 2} {H / 2})">{num}</g>'
-           f'<text x="{W / 2}" y="{868 + fs * 0.2:.0f}" font-family="Inter Display" font-weight="900" font-size="{fs}" fill="#23264A" '
+           f'<text x="{W / 2}" y="{878 + fs * 0.1:.0f}" font-family="Inter Display" font-weight="900" font-size="{fs}" fill="#23264A" '
            f'text-anchor="middle" letter-spacing="3">{name}</text></svg>')
     return svg_png(svg, f'card{n}', W)
 
