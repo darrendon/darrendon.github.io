@@ -1,7 +1,6 @@
 """Down for the Count box and card back, in the flat, minimal style of the cards.
 Box front: royal blue, fight-poster title (tall condensed type leaning forward, a big yellow COUNT), the count as three
-discs in the colours of cards 1, 2 and 3, and a championship belt. Card back: the three discs on blue with the name
-above and, turned round, below, so the back reads the same either way up.
+discs in the colours of cards 1, 2 and 3, and a championship belt. Card back: a small version of the box, upright.
    python3 box_flat.py           previews into out/box_flat.png, out/back_flat.png and out/box_side.png
    python3 box_flat.py install   writes img/box-front.webp (+ -240/-480), img/card-back.webp (+ -240), img/play/back.webp
                                  and the 3D textures tex/box-top.jpg, box-side.jpg, box-end.jpg, back.jpg;
@@ -91,14 +90,15 @@ def box_side(w, h, byline):
     return C.svg_png(svg, f'side{w}', w).convert('RGB')
 
 def card_back():
+    """A small version of the box: the poster title, the 1-2-3 discs and the belt, all upright."""
     W, H = 750, 1050
-    half = (f'<g transform="translate({0.14 * 300:.1f} 0) skewX(-8)">' + hard('DOWN FOR THE', W / 2, 196, 62, '#FFFFFF', off=5, extra='letter-spacing="2"')
-            + hard('COUNT', W / 2, 320, 136, YELLOW, off=7, extra='letter-spacing="5"') + '</g>')
+    head = (f'<g transform="translate({0.14 * 300:.1f} 0) skewX(-8)">' + hard('DOWN FOR THE', W / 2, 190, 66, '#FFFFFF', off=5, extra='letter-spacing="2"')
+            + hard('COUNT', W / 2, 330, 150, YELLOW, off=8, extra='letter-spacing="6"') + '</g>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
            f'<rect width="{W}" height="{H}" rx="38" fill="{BLUE}"/>'
            f'<rect x="30" y="30" width="{W-60}" height="{H-60}" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="6"/>'
-           + discs(H / 2, xs=(170, 375, 580), r=88, size=132)
-           + half + f'<g transform="rotate(180 {W/2} {H/2})">{half}</g>'
+           + head + discs(520, xs=(170, 375, 580), r=88, size=132)
+           + f'<g transform="translate({W/2} 790) scale(0.54) translate(-600 -800)">{belt(600, 800)}</g>'
            + '</svg>')
     return C.svg_png(svg, 'backflat', W)
 
