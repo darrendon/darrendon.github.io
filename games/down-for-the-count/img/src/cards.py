@@ -32,31 +32,25 @@ def spotlight(w, h, base, cx, cy, r, lift=0.32):
 INDEX_SIZE, INDEX_X, INDEX_Y = 82, 26, 18
 
 def face(n):
-    base = L.tint(RANK[n], 0.42)
-    bg = spotlight(W, H, base, W / 2, 470, 360, 0.4)
-    AW = 830                                           # the action is drawn a little larger than the card is wide
-    art = svg_png(moves.svg(n), f'face{n}', AW)
-    gy = 80 + int(moves.GY / 600 * 750)                # where the mat meets the apron
-    top = gy - int(moves.GY / 600 * AW)
-    d = ImageDraw.Draw(bg)
-    d.rectangle((0, gy, W, H), fill=(*L.tint(RANK[n], 0.85), 255))          # the mat, seen edge-on
-    d.rectangle((0, gy + 26, W, H), fill=(*RANK[n], 255))                    # the ring apron
-    d.line((0, gy + 26, W, gy + 26), fill=INK, width=6)
-    d.line((0, gy, W, gy), fill=INK, width=5)
-    bg.alpha_composite(art, ((W - AW) // 2, top))
-    name = moves.NAMES[n]
-    t = L.text_layer(84, name, L.BLACK_I, L.WHITE, L.INK, 9, extrude=L.shade(RANK[n], 0.55), extrude_n=6, shadow=False)
-    NAME_W = 400                                       # keeps the name clear of the bottom corner index
-    if t.width > NAME_W: t = t.resize((NAME_W, int(t.height * NAME_W / t.width)), Image.LANCZOS)
-    L.paste_center(bg, t, W / 2, gy + 26 + (H - gy - 26) / 2 - 22)
-    # corner indices: the same mark in both corners, the bottom one turned 180 degrees like a playing card;
-    # 6 and 9 carry a dot so they can't be mistaken for each other upside down
-    label = str(n) + ('.' if n in (6, 9) else '')
-    idx = L.text_layer(INDEX_SIZE, label, L.BLACK, L.WHITE, L.INK, 10, extrude=L.shade(RANK[n], 0.45), extrude_n=6, shadow=False)
-    bg.alpha_composite(idx, (INDEX_X, INDEX_Y))
-    flip = idx.rotate(180)
-    bg.alpha_composite(flip, (W - flip.width - INDEX_X, H - flip.height - INDEX_Y))
-    return L.framed(bg)
+    """A card face: white card with a thin border in the rank colour, the move on a flat disc of that colour,
+    plain numerals in two opposite corners (6 and 9 carry a dot) and the move's name underneath."""
+    import base64, io
+    R = RANK[n]; base = L.hexc(R)
+    ink_num = L.hexc(L.shade(R, 0.24) if 0.3 * R[0] + 0.59 * R[1] + 0.11 * R[2] > 170 else R)       # yellow and gold numerals darkened to read on white
+    art = svg_png(moves.svg(n), f'face{n}', 700).crop((25, 40, 675, 690))
+    buf = io.BytesIO(); art.save(buf, 'PNG'); href = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+    name = moves.NAMES[n]; fs = min(64, int(600 / (len(name) * 0.8)))
+    lab = str(n) + ('.' if n in (6, 9) else '')
+    num = f'<text x="50" y="140" font-family="Inter Display" font-weight="900" font-size="112" fill="{ink_num}" letter-spacing="-2">{lab}</text>'
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
+           f'<rect width="{W}" height="{H}" rx="38" fill="#FFFFFF"/>'
+           f'<rect x="18" y="18" width="{W - 36}" height="{H - 36}" rx="26" fill="none" stroke="{base}" stroke-width="8"/>'
+           f'<circle cx="{W / 2}" cy="470" r="270" fill="{base}"/>'
+           f'<image href="{href}" x="50" y="110" width="650" height="650"/>'
+           f'{num}<g transform="rotate(180 {W / 2} {H / 2})">{num}</g>'
+           f'<text x="{W / 2}" y="{868 + fs * 0.2:.0f}" font-family="Inter Display" font-weight="900" font-size="{fs}" fill="#23264A" '
+           f'text-anchor="middle" letter-spacing="3">{name}</text></svg>')
+    return svg_png(svg, f'card{n}', W)
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
@@ -189,7 +183,7 @@ def site_assets(site=os.path.abspath(os.path.join(os.path.dirname(os.path.abspat
         fc = Image.open(f'{OUT}/card{n:02d}.png').convert('RGBA')
         fc.resize((500, 700), Image.LANCZOS).save(f'{site}/img/card-{n}.webp', quality=88)
         fc.resize((240, 336), Image.LANCZOS).save(f'{site}/img/play/card-{n}.webp', quality=90)
-        flat(fc).save(f'{site}/img/src/tex/face-{n}.jpg', quality=92)
+        (lambda bgc: (bgc.paste(fc, (0, 0), fc), bgc)[1])(Image.new('RGB', fc.size, (255, 255, 255))).save(f'{site}/img/src/tex/face-{n}.jpg', quality=92)
     bk = Image.open(f'{OUT}/back.png').convert('RGBA')
     bk.resize((500, 700), Image.LANCZOS).save(f'{site}/img/card-back.webp', quality=88)
     bk.resize((240, 336), Image.LANCZOS).save(f'{site}/img/play/back.webp', quality=90)
@@ -205,7 +199,7 @@ if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'site':
 
 def sheet_art(site=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))):
     """Extra art for the sell sheet: the wordmark on its own and a small '1, 2, 3' pin panel."""
-    import anime as A, moves as M
+    import anime as A, moves as M, flat as F
     lg = logo(1100); lg.save(f'{site}/img/logo.webp', quality=92)
     gy = 420; s = 1.25
     hal = dict(x=235, y=gy - (A.CAST['hal']['tw'] * 0.44 + 4) * s, face=1, scale=s, t=-90, hd=28, expr='dizzy', look=(1, -0.6),
@@ -215,10 +209,9 @@ def sheet_art(site=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(
     A.stand_on('ref', ref, gy)
     hx, hy = A.to_world(hal, A.skeleton('hal', hal)['head'])
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" width="1120" height="920">{A.defs()}'
-           f'<rect x="0" y="{gy}" width="560" height="40" fill="#F4F0E8"/><path d="M0 {gy} H560" stroke="#1C1530" stroke-width="6"/>'
-           f'<ellipse cx="260" cy="{gy + 4}" rx="170" ry="14" fill="#1C1530" opacity="0.2"/>'
-           f'{A.character("hal", hal)}{A.character("ref", ref)}{M.stars_ring(hx, hy - 52, 30)}'
-           f'{A.impact(300, 110, 66, "#FFFFFF", n=12, rot=-6)}</svg>')
+           f'<path d="M0 {gy + 2} H560" stroke="#23264A" stroke-width="6" stroke-linecap="round"/>'
+           f'<ellipse cx="260" cy="{gy + 4}" rx="170" ry="12" fill="#23264A" opacity="0.12"/>'
+           f'{F.character("hal", hal)}{F.character("ref", ref)}{M.stars_ring(hx, hy - 52, 30)}</svg>')
     im = svg_png(svg, 'pinpanel', 1120)
     t = L.text_layer(150, '3!', L.BLACK_I, RED, L.INK, 12, extrude=L.shade(RED, 0.4), extrude_n=8, shadow=False).rotate(6, resample=Image.BICUBIC, expand=True)
     L.paste_center(im, t, 300 * 2, 110 * 2 + 6)

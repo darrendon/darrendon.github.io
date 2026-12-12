@@ -1,7 +1,8 @@
-"""The ten move illustrations in the anime style. Each returns SVG content for a 600 x 600 box; the mat is at y = GY.
-The cast and the manga effects live in anime.py."""
+"""The ten move illustrations in the flat, minimal style. Each returns SVG content for a 600 x 600 box; the mat is at
+y = GY. The wrestlers are drawn by flat.py on the skeleton and pose system in anime.py."""
 import math
 from anime import *
+from flat import character, NAVY
 
 GY = 540
 S = 1.6
@@ -13,15 +14,12 @@ RANK = {1: '#13C2B0', 2: '#FF7A1A', 3: '#FFCE1A', 4: '#3CC75A', 5: '#2F7BFF', 6:
         9: '#1EC8F0', 10: '#FFB800'}
 
 def ring():
-    o = []
-    for y in (236, 306, 376):
-        d = f'M-60 {y} Q300 {y + 10} 660 {y}'
-        o.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="11" stroke-linecap="round"/>'
-                 f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>')
-    return ''.join(o)
+    """Three pale ropes behind the action and the mat line."""
+    return (''.join(f'<path d="M-60 {y} L660 {y}" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>' for y in (250, 320, 390))
+            + f'<path d="M-60 {GY + 2} L660 {GY + 2}" stroke="{NAVY}" stroke-width="5" stroke-linecap="round"/>')
 
-def shadow(cx, w, op=0.22):
-    return f'<ellipse cx="{f(cx)}" cy="{GY + 4}" rx="{f(w)}" ry="{f(w * 0.1)}" fill="{INK}" opacity="{op}"/>'
+def shadow(cx, w, op=0.12):
+    return f'<ellipse cx="{f(cx)}" cy="{GY + 3}" rx="{f(w)}" ry="{f(w * 0.08)}" fill="{NAVY}" opacity="{op}"/>'
 
 def world(name, pose, key):
     return to_world(pose, skeleton(name, pose)[key])
@@ -47,58 +45,30 @@ def lying(name, cx, head='left', expr='dizzy', lift=0, arms=None, legs=None, hd=
     return p
 
 def stars_ring(cx, cy, r=34, n=3):
-    o = [f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(r)}" ry="{f(r*0.32)}" fill="none" stroke="{INK}" stroke-width="2.5" stroke-dasharray="5 6" opacity=".6"/>']
-    for i in range(n):
-        a = math.radians(i * 360 / n + 20)
-        x, y = cx + math.cos(a) * r, cy + math.sin(a) * r * 0.32
-        pts = ' '.join(f'{f(x + math.cos(math.radians(k*36 - 90)) * (9 if k % 2 == 0 else 4))},{f(y + math.sin(math.radians(k*36 - 90)) * (9 if k % 2 == 0 else 4))}' for k in range(10))
-        o.append(f'<polygon points="{pts}" fill="#FFE04A" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>')
-    return ''.join(o)
+    """Three little dots circling a dazed head."""
+    return ''.join(f'<circle cx="{f(cx + math.cos(math.radians(i * 120 + 20)) * r)}" cy="{f(cy + math.sin(math.radians(i * 120 + 20)) * r * 0.3)}" r="5" fill="{NAVY}"/>' for i in range(3))
 
-def arc_trail(cx, cy, r, a0, a1, w=10, color='#FFFFFF'):
-    """A motion arc behind a flip or a swing, angles in degrees (0 = right, 90 = down)."""
-    o = []
-    for i, (rr, op) in enumerate(((r, 0.95), (r - 16, 0.7), (r + 16, 0.7))):
-        p0 = (cx + math.cos(math.radians(a0)) * rr, cy + math.sin(math.radians(a0)) * rr)
-        p1 = (cx + math.cos(math.radians(a1)) * rr, cy + math.sin(math.radians(a1)) * rr)
-        large = 1 if abs(a1 - a0) > 180 else 0; sweep = 1 if a1 > a0 else 0
-        o.append(f'<path d="M{f(p0[0])} {f(p0[1])} A{f(rr)} {f(rr)} 0 {large} {sweep} {f(p1[0])} {f(p1[1])}" fill="none" stroke="{color}" '
-                 f'stroke-width="{w if i == 0 else w * 0.5}" stroke-linecap="round" opacity="{op}"/>')
-    return ''.join(o)
+def arc_trail(cx, cy, r, a0, a1, w=10, color=None):
+    """A dotted path behind a swing or a flip, angles in degrees (0 = right, 90 = down)."""
+    p0 = (cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r)
+    p1 = (cx + math.cos(math.radians(a1)) * r, cy + math.sin(math.radians(a1)) * r)
+    return (f'<path d="M{f(p0[0])} {f(p0[1])} A{r} {r} 0 {1 if abs(a1 - a0) > 180 else 0} {1 if a1 > a0 else 0} {f(p1[0])} {f(p1[1])}" '
+            f'fill="none" stroke="{NAVY}" stroke-width="3.5" stroke-dasharray="2 11" stroke-linecap="round" opacity=".55"/>')
 
-def dust(cx, n=5, spread=150, seed=2):
-    import random
-    rnd = random.Random(seed); o = []
-    for i in range(n):
-        x = cx + (i / (n - 1) - 0.5) * spread + rnd.uniform(-8, 8); r = rnd.uniform(12, 20)
-        o.append(f'<circle cx="{f(x)}" cy="{f(GY - r * 0.55)}" r="{f(r)}" fill="#FFFFFF" stroke="{INK}" stroke-width="3"/>')
-    return ''.join(o)
+def impact(cx, cy, r, color=None, n=10, rot=0):
+    """A small ring of short strokes where the hit lands."""
+    return ''.join(f'<path d="M{f(cx + math.cos(math.radians(rot + i * 45)) * r * 0.45)} {f(cy + math.sin(math.radians(rot + i * 45)) * r * 0.45)} '
+                   f'L{f(cx + math.cos(math.radians(rot + i * 45)) * r)} {f(cy + math.sin(math.radians(rot + i * 45)) * r)}" '
+                   f'stroke="{NAVY}" stroke-width="4" stroke-linecap="round"/>' for i in range(8))
 
-def mat_lines(cx, w=170):
-    o = []
-    for dx in (-1, 1):
-        for i, (l, y) in enumerate(((60, -8), (44, -28), (30, -48))):
-            x0 = cx + dx * (w * 0.55 + i * 4); x1 = x0 + dx * l
-            o.append(f'<path d="M{f(x0)} {f(GY + y)} L{f(x1)} {f(GY + y - 10 * (i + 1) * 0.6)}" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>')
-    return ''.join(o)
+_lines = action_lines
+def action_lines(x0, y0, x1, y1, n=9, spread=60, color=None, seed=5, w=4):
+    """A few thin speed strokes."""
+    return _lines(x0, y0, x1, y1, n=min(n, 4), spread=spread * 0.6, color=NAVY, seed=seed, w=3)
 
-def sound(n, x=345, y=112, size=86, rot=-7):
-    """English manga lettering: white letters, a thick ink outline and a block shadow in the card's colour."""
-    text, col = SFX[n], RANK[n]
-    size = min(size, int(300 / (len(text) * 0.7)))
-    base = (f'font-family="Inter Display" font-weight="900" font-style="italic" font-size="{size}" text-anchor="middle" '
-            f'letter-spacing="{f(size * -0.02)}"')
-    o = [f'<g transform="rotate({rot} {x} {y})">']
-    for i in range(7, 0, -1):
-        o.append(f'<text x="{f(x + i * 1.2)}" y="{f(y + i * 1.5)}" {base} fill="{shade(col, 0.35)}" stroke="{INK}" stroke-width="{f(size * 0.17)}" stroke-linejoin="round" paint-order="stroke">{text}</text>')
-    o.append(f'<text x="{x}" y="{y}" {base} fill="#FFFFFF" stroke="{INK}" stroke-width="{f(size * 0.13)}" stroke-linejoin="round" paint-order="stroke">{text}</text>')
-    o.append(f'<text x="{x}" y="{y}" {base} fill="#FFFFFF">{text}</text></g>')
-    return ''.join(o)
-
-def focus(cx, cy, n=84, seed=3):
-    """Manga focus lines radiating from the hit, kept above the mat."""
-    return (f'<clipPath id="above"><rect x="-200" y="-200" width="1000" height="{GY + 200}"/></clipPath>'
-            f'<g clip-path="url(#above)" opacity=".9">{speed_lines(cx, cy, 150, 760, n=n, color="#FFFFFF", seed=seed, w=(3, 10))}</g>')
+def mat_lines(cx, w=170): return ''
+def sound(n, *a, **k): return ''     # the flat style has no lettered sound effects
+def focus(cx, cy, n=0, seed=0): return ''
 
 def move(n):
     out = []
@@ -143,8 +113,8 @@ def move(n):
                 impact(ex + 16, ey - 6, 26, '#FFF2A8', n=10), sound(3)]
     elif n == 4:  # SUPLEX: Big Moe holds Rocket upside down straight above his head
         s4 = S * 0.72
-        A = dict(x=360, y=0, face=1, scale=s4 * 1.15, t=-30, hd=20, expr='fierce', look=(-0.5, -1), arm_behind_head=True,
-                 arms={'n': (-150, -160), 'f': (-142, -155)}, legs={'n': (26, 0), 'f': (-6, -4)})
+        A = dict(x=360, y=0, face=1, scale=s4 * 1.15, t=-38, hd=24, expr='fierce', look=(-0.5, -1), arm_behind_head=True,
+                 arms={'n': (-128, -140), 'f': (-120, -134)}, legs={'n': (26, 0), 'f': (-6, -4)})
         stand_on('moe', A, GY)
         hx, hy = world('moe', A, 'han')
         V = dict(x=0, y=0, face=1, scale=s4 * 1.15, t=225, hd=-50, expr='shock', look=(0, 1),
@@ -152,7 +122,7 @@ def move(n):
         move_to('rocket', V, 'hip', (hx - 6, hy - 6))
         out += [focus(330, 300), ring(), shadow(A['x'], 70),
                 arc_trail(A['x'] - 10, 300, 210, 200, 250, w=8), arc_trail(A['x'] + 10, 300, 210, -70, -20, w=8),
-                character('rocket', V), character('moe', A), sound(4, y=96)]
+                character('moe', A), character('rocket', V), sound(4, y=96)]
     elif n == 5:  # BODY SLAM: Hal drives the Duchess flat onto the mat
         V = lying('duchess', 250, head='left', expr='ouch', lift=6, arms={'n': (150, 170), 'f': (120, 150)}, legs={'n': (80, 76), 'f': (100, 104)})
         A = dict(x=375, y=0, face=-1, scale=S, t=50, hd=-14, expr='fierce', look=(-1, 1),
@@ -191,15 +161,15 @@ def move(n):
                 impact(fx + 24, fy - 18, 36, '#FFF2A8', n=10, rot=12), sound(7, y=112)]
         hhx, hhy = world('hal', V, 'head')
         out.append(stars_ring(hhx + 10, hhy - CAST['hal']['R'] * S * 1.6))
-    elif n == 8:  # MOONSAULT: Rocket flips backward off the ropes onto Big Moe
-        V = lying('moe', 330, head='left', expr='dizzy')
-        A = dict(x=320, y=215, face=-1, scale=S * 0.88, t=232, hd=-50, expr='fierce', look=(0, 1),
-                 arms={'n': (60, 30), 'f': (-60, -30)}, legs={'n': (175, 165), 'f': (190, 175)})
-        out += [focus(330, 300), ring(), shadow(330, 120),
-                arc_trail(330, 330, 170, 190, 300, w=9),
-                character('moe', V), character('rocket', A), sound(8, y=106)]
+    elif n == 8:  # MOONSAULT: Rocket backflips through the air onto Big Moe
+        V = lying('moe', 395, head='left', expr='dizzy')
+        A = dict(x=0, y=0, face=-1, scale=S * 0.9, t=262, hd=40, expr='fierce', look=(0, 1),
+                 arms={'n': (-60, -72), 'f': (-78, -92)}, legs={'n': (112, 96), 'f': (122, 110)})
+        move_to('rocket', A, 'hip', (215, 205))
+        arc = (f'<path d="M40 330 C80 70 330 40 392 372" fill="none" stroke="{NAVY}" stroke-width="3.5" stroke-dasharray="2 11" stroke-linecap="round" opacity=".55"/>'
+               f'<path d="M380 350 L392 374 L404 350" fill="none" stroke="{NAVY}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>')
         hx, hy = world('moe', V, 'head')
-        out.append(stars_ring(hx, hy - 50, 30))
+        out += [ring(), shadow(395, 120), arc, character('moe', V), character('rocket', A), stars_ring(hx, hy - 46, 28)]
     elif n == 9:  # FLYING ELBOW: Hal drops an elbow from above onto the Duchess
         V = lying('duchess', 320, head='right', expr='shock', arms={'n': (130, 160), 'f': (100, 130)})
         A = dict(x=0, y=0, face=1, scale=S, t=95, hd=-70, expr='fierce', look=(1, 1),
@@ -222,5 +192,5 @@ def move(n):
 
 def svg(n, bg=None):
     rect = f'<rect width="600" height="600" fill="{bg}"/>' if bg else ''
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="1200" height="1200">{defs()}{rect}'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="1200" height="1200">{rect}'
             f'<clipPath id="stage"><rect x="-200" y="-200" width="1000" height="{GY + 214}"/></clipPath><g clip-path="url(#stage)">{move(n)}</g></svg>')
