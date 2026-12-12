@@ -205,18 +205,20 @@ if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'site':
 
 def sheet_art(site=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))):
     """Extra art for the sell sheet: the wordmark on its own and a small '1, 2, 3' pin panel."""
-    import toon
+    import anime as A, moves as M
     lg = logo(1100); lg.save(f'{site}/img/logo.webp', quality=92)
-    gy = 420
-    ref = dict(x=462, y=gy - 118, rot=10, face=-1, scale=1.5, expr='shock', look=(-1, 1),
-               arms={'b': (-44, 36, 6), 'f': (66, -84, -14)}, legs={'b': ('w', 500, gy - 10, -16), 'f': ('w', 420, gy - 14, 20)})
-    hal = dict(x=220, y=gy - toon.CAST['hal']['w'] / 2 * 1.5 - 2, rot=90, face=-1, scale=1.5, expr='dizzy', look=(0, -1),
-               arms={'b': (-20, 40, 14), 'f': (40, -40, -10)}, legs={'b': (-6, 98, 4), 'f': (16, 100, -4)})
-    bub = toon.burst(300, 110, 70, 50, 12, -6, fill='#FFFFFF', sw=8)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" width="1120" height="920">'
+    gy = 420; s = 1.25
+    hal = dict(x=235, y=gy - (A.CAST['hal']['tw'] * 0.44 + 4) * s, face=1, scale=s, t=-90, hd=28, expr='dizzy', look=(1, -0.6),
+               arms={'n': (120, 150), 'f': (70, 95)}, legs={'n': (86, 92), 'f': (96, 100)})
+    ref = dict(x=470, y=0, face=-1, scale=s, t=14, hd=-8, expr='shock', look=(-1, 1), hands={'n': 'open'},
+               arms={'n': (128, 112), 'f': (-20, -10)}, legs={'n': (30, 4), 'f': (-26, -4)})
+    A.stand_on('ref', ref, gy)
+    hx, hy = A.to_world(hal, A.skeleton('hal', hal)['head'])
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" width="1120" height="920">{A.defs()}'
            f'<rect x="0" y="{gy}" width="560" height="40" fill="#F4F0E8"/><path d="M0 {gy} H560" stroke="#1C1530" stroke-width="6"/>'
-           f'<ellipse cx="250" cy="{gy + 6}" rx="130" ry="14" fill="#1C1530" opacity="0.2"/>'
-           f'{toon.character("hal", hal)}{toon.character("ref", ref)}{toon.stars(272, gy - 112, 44, 3, 10)}{bub}</svg>')
+           f'<ellipse cx="260" cy="{gy + 4}" rx="170" ry="14" fill="#1C1530" opacity="0.2"/>'
+           f'{A.character("hal", hal)}{A.character("ref", ref)}{M.stars_ring(hx, hy - 52, 30)}'
+           f'{A.impact(300, 110, 66, "#FFFFFF", n=12, rot=-6)}</svg>')
     im = svg_png(svg, 'pinpanel', 1120)
     t = L.text_layer(150, '3!', L.BLACK_I, RED, L.INK, 12, extrude=L.shade(RED, 0.4), extrude_n=8, shadow=False).rotate(6, resample=Image.BICUBIC, expand=True)
     L.paste_center(im, t, 300 * 2, 110 * 2 + 6)
