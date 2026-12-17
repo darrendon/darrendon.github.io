@@ -38,7 +38,7 @@ ol li b{font-weight:700}
 (function () {
   const E = window.MrMagpie, A = window.MagpieArt, R = E.RULES, B = E.BAUBLE;
   document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute">' + A.defs() + '</svg>');
-  const sg = (n) => (n < 0 ? '−' + (-n) : '+' + n), m = (x) => (x < 0 ? '−' + (-x) : x);
+  const sg = (n) => (n < 0 ? '−' + (-n) : n === 0 ? '0' : '+' + n), m = (x) => (x < 0 ? '−' + (-x) : x);
   const lad = (t) => { const p = t.slice(1); return '<span class="g" style="--n:' + p.length + '">' + p.map((_, i) => '<i>' + (i + 1) + (i === p.length - 1 ? '+' : '') + '</i>').join('') + p.map((x) => '<em>' + m(x) + '</em>').join('') + '</span>'; };
   const rows = [
     ['earring', 'One alone ' + sg(R.earring.single) + ' · each pair ' + sg(R.earring.pair)],

@@ -405,7 +405,7 @@ ol.steps p{margin:0}
   const acard = (v) => '<div class="acard"><b>' + v + '</b>' + acorn + '<i>' + v + '</i></div>';
   const back = (k) => '<div class="back' + (k ? ' ' + k : '') + '">' + (k === 't' ? svg(A.treasure('Locket'), '-15 -15 30 30') : k === 'b' ? svg(A.bauble('feather')) : acorn) + '</div>';
   const tcard = (t, frost) => '<div class="tcard' + (frost ? ' frost' : '') + '"><span class="tb">' + (frost ? 'Frost' : 'Treasure') + '</span>' + svg(A.treasure(t.name), '-15 -15 30 30') + '<div class="nm">' + t.name + '</div><div class="tv"><b>' + t.vp + '</b><i>points</i></div></div>';
-  const sg = (n) => (n < 0 ? '−' + (-n) : '+' + n), m = (x) => (x < 0 ? '−' + (-x) : '' + x);
+  const sg = (n) => (n < 0 ? '−' + (-n) : n === 0 ? '0' : '+' + n), m = (x) => (x < 0 ? '−' + (-x) : '' + x);
   const ladder = (tab) => { const p = tab.slice(1); return '<span class="cap">have · score</span><span class="g" style="--n:' + p.length + '">' + p.map((_, i) => '<i>' + (i + 1) + (i === p.length - 1 ? '+' : '') + '</i>').join('') + p.map((x) => '<b>' + m(x) + '</b>').join('') + '</span>'; };
   const line = (a, b) => '<span class="l"><i>' + a + '</i><b>' + b + '</b></span>';
   const SC = {
@@ -479,8 +479,8 @@ ol.steps p{margin:0}
   num('tcards', R.treasures.length + R.frosts.length); num('treasures', R.treasures.length); num('frosts', R.frosts.length);
   num('baubles', each * kinds.length); num('each', each);
   const tail = (tab) => tab.slice(1);
-  num('earring', 'Each pair scores ' + R.earring.pair + '. An earring left without a partner scores ' + m(R.earring.single) + '.');
-  num('berry', 'One, two or three berries score ' + tail(R.berry).slice(0, 3).join(', ') + '. A fourth drops the set to ' + R.berry[4] + ', and five or more score ' + R.berry[5] + '.');
+  num('earring', 'Each pair scores ' + R.earring.pair + '. An earring left without a partner scores ' + (R.earring.single ? m(R.earring.single) : 'nothing') + '.');
+  num('berry', 'One berry scores ' + R.berry[1] + ' and two score ' + R.berry[2] + '. A third drops the set to ' + R.berry[3] + ' and a fourth to ' + R.berry[4] + ', but five or more score ' + R.berry[5] + '.');
   num('button', 'One to six buttons score ' + tail(R.button).join(', ') + '. More than six still score ' + R.button[R.button.length - 1] + '.');
   num('bead', 'One bead scores ' + R.bead[1] + ', but two score ' + m(R.bead[2]) + '. Three score ' + R.bead[3] + ', four ' + R.bead[4] + ', five ' + R.bead[5] + ', and six or more ' + R.bead[6] + '.');
   num('feather', 'Each scores ' + R.feather.each + '. Most feathers scores ' + R.feather.most + ' more, and second most ' + R.feather.second + ' more. You need a feather to place. Critters tied for most each take the second prize, and nobody else takes one. Critters tied for second get nothing extra.');
