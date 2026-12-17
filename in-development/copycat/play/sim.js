@@ -32,13 +32,13 @@ const same = (c, a, b) => C.sameAnswer(C.keyOf(cat(c), a), C.keyOf(cat(c), b));
   ['US presidents', 'Lincoln', 'Abraham Lincoln', true], ['US presidents', 'John Adams', 'John Quincy Adams', false],
   ['Dog breeds', 'Bulldog', 'French Bulldog', false], ['Dog breeds', 'Labrador', 'lab', true], ['Dog breeds', 'Dalmation', 'Dalmatian', true],
   ['Birds', 'Penguins', 'penguin', true], ['Birds', 'Flamingo', 'flamingos', true], ['Birds', 'Owl', 'Crow', false],
-  ['Music genres', 'Rap', 'Pop', false], ['Music genres', 'Funk', 'Punk', false],
-  ['One-syllable words that rhyme with "bee"', 'Sea', 'See', false], ['Fruits & vegetables', 'Potatoes', 'potato', true],
+  ['Greetings', 'Hi', 'Hey', false], ['Greetings', 'Sup', "What's up", true], ['Hats', 'Beret', 'Beanie', false],
+  ['One-syllable words that rhyme with "bee"', 'Sea', 'See', false], ['Pizza toppings', 'Mushrooms', 'mushroom', true],
   ['Video game consoles', 'PS2', 'PlayStation 2', true], ['Video game consoles', 'PS2', 'PS3', false],
   ['Marvel movies', 'Iron Man', 'Iron Man 2', false], ['Superheroes', 'Spiderman', 'Spider-Man', true],
   ['Countries in Europe', 'England', 'UK', true], ['Fictional dogs', 'Scooby', 'Scooby-Doo', true],
-  ['Cheeses', 'Gruyère', 'gruyere', true], ['Words starting with Z', 'Zuccini', 'Zucchini', true],
-  ['Board games', 'Sorry!', 'Sorry', true], ['Candy brands', "M&M's", 'MMs', true],
+  ['Cheeses', 'Gruyère', 'gruyere', true], ["McDonald's menu items", 'McNuggets', 'Chicken McNuggets', true],
+  ['Superpowers', 'Flying', 'flight', true], ['Candy brands', "M&M's", 'MMs', true],
   ['Shapes', 'Octopusgon', 'Octagon', false],
 ].forEach(([c, a, b, want]) => check(same(c, a, b) === want, `${c}: "${a}" vs "${b}" should ${want ? '' : 'not '}match`));
 

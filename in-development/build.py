@@ -134,7 +134,7 @@ GAMES = [
        card='A category, 20 seconds and a pen. Every answer is a point, unless someone else wrote it too. Then you’re both copycats.',
        specs=[('Players', '3–8'), ('Time', '10–15 min'), ('Genre', 'Party · Push Your Luck'), ('For fans of', 'Scattergories')],
        now='Whether one match wiping out your whole round feels fair or too harsh at a big table, how many answers people actually dare to write, and which categories have the best mix of answers everyone thinks of and answers that make the table say “oh, good one.”',
-       steps=[('Draw a category', 'Flip a card: something with plenty of answers everyone knows, like Dog breeds, Pixar films or Words ending in “ball.”'),
+       steps=[('Draw a category', 'Flip a card: something with plenty of answers everyone knows, like Dog breeds, Pixar films or Pizza toppings.'),
               ('Write', 'Everyone has 20 seconds to write as many answers as they dare.'),
               ('Copycat!', 'Read the lists out. If <b>any one</b> of your answers matches an answer on anyone else’s list, you’re both copycats and score nothing this round.'),
               ('Score', 'If nobody copied you, every answer on your list is a point.'),
