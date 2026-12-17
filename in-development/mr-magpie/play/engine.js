@@ -494,7 +494,13 @@
       let best = null, bs = 0;
       for (const o of opts) {
         if (o.c > allow || p.hand.length - o.sub.length < resB) continue;
-        const farm = this.kValue(s, nb + o.sub.length, ahead) - P - o.c;
+        let farm = this.kValue(s, nb + o.sub.length, ahead) - P - o.c;
+        {   // a raise made for baubles can leave you holding the treasure instead: if nobody tops it, you win and take no baubles
+          const rivals = L.active.filter((i) => i !== s).length, total = L.bids[s] + o.c;
+          const one = Math.max(0, Math.min(0.97, 1 - total / (1.1 * this.lotVp() * this.beta)));   // chance any one rival still tops this
+          const topped = rivals ? 1 - Math.pow(1 - one, rivals) : 0;
+          farm = topped * farm + (1 - topped) * (W - o.c - P);
+        }
         const chase = L.bids[s] + o.c <= cap ? W - o.c - P : -1e9;
         const sc = Math.max(farm, chase);
         if (sc > bs) { bs = sc; best = o; }
